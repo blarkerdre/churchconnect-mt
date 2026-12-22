@@ -1,0 +1,1 @@
+- Tests under `supabase/functions/_shared` are Vitest tests (`*.test.ts`, run with `bunx vitest run`); mock `npm:` imports with `vi.mock` instead of writing `Deno.test` files. Why: one command must run every test.
