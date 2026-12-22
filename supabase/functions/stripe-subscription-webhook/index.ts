@@ -75,6 +75,13 @@ serve(async (req) => {
           }
           break;
         }
+        if (session.metadata?.type === "call_topup") {
+          if (session.payment_status === "paid") {
+            const { data: added, error } = await supabaseAdmin.rpc("add_call_minutes_for_topup", { _session_id: session.id });
+            logStep("Call minutes top-up credited", { added, error: error?.message });
+          }
+          break;
+        }
         if (!session.subscription) { logStep("No subscription in checkout session, skipping"); break; }
         const stripeSub = await stripe.subscriptions.retrieve(session.subscription as string);
         await linkSubscription(supabaseAdmin, stripeSub);

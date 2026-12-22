@@ -1,6 +1,7 @@
 import { loadTenantPhoneSet, isTenantPhone } from "../_shared/tenant-phones.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validateOutboundUrl, validateMethod } from "../_shared/url-validator.ts";
+import { bridgeTwiml, normalizeCallNumber } from "../_shared/call-bridge.ts";
 import { tenantSuspended, featureDisabled, NON_ADMIN_DAILY_CALL_LIMIT, callsByCallerLastDay } from "../_shared/sender-guard.ts";
 
 const corsHeaders = {
@@ -179,7 +180,7 @@ Deno.serve(async (req) => {
     // Get tenant settings for provider
     const { data: tenantRow } = await serviceClient
       .from("tenants")
-      .select("settings")
+      .select("settings, name")
       .eq("id", tenant_id)
       .single();
 
@@ -313,11 +314,30 @@ Deno.serve(async (req) => {
         fromNumber = settings.twilio_sms_from as string;
       }
 
+      // Call bridging: ring the person who pressed Call first, then connect
+      // them to the member once they answer.
+      const { data: callerRow } = await serviceClient
+        .from("members").select("phone").eq("user_id", user.id).eq("tenant_id", tenant_id)
+        .not("phone", "is", null).limit(1).maybeSingle();
+      const callerPhone = normalizeCallNumber(callerRow?.phone);
+      if (!callerPhone) {
+        return new Response(JSON.stringify({ error: "Add your own phone number in My Profile first, so we can ring you and then connect the call." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (callerPhone === phone) {
+        return new Response(JSON.stringify({ error: "That is your own number." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       const callbackUrl = `${supabaseUrl}/functions/v1/twilio-webhook`;
       const params = new URLSearchParams({
-        To: phone,
+        To: callerPhone,
         From: fromNumber,
-        Url: "http://demo.twilio.com/docs/voice.xml",
+        Twiml: bridgeTwiml(phone, fromNumber, String(tenantRow?.name || "your church")),
         StatusCallback: callbackUrl,
         StatusCallbackMethod: "POST",
       });
@@ -361,7 +381,7 @@ Deno.serve(async (req) => {
     });
 
     return new Response(
-      JSON.stringify({ success: true, status: callStatus, provider: voiceProvider }),
+      JSON.stringify({ success: true, status: callStatus, provider: voiceProvider, bridged: voiceProvider === "twilio" }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {

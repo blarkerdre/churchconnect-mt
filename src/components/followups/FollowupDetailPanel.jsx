@@ -116,7 +116,7 @@ export default function FollowupDetailPanel({ followup, onClose, onUpdate, curre
 
   const handleMakeCall = async () => {
     if (!followup.person_phone) return;
-    if (!window.confirm(`Initiate a phone call to ${followup.person_name} at ${followup.person_phone}?`)) return;
+    if (!window.confirm(`Call ${followup.person_name} at ${followup.person_phone}? Your own phone will ring first, then we connect you.`)) return;
     setCallingPhone(true);
     try {
       const { data, error } = await supabase.functions.invoke("make-call", {
@@ -129,8 +129,13 @@ export default function FollowupDetailPanel({ followup, onClose, onUpdate, curre
           notes: `Follow-up call for ${followup.person_name}`,
         },
       });
-      if (error) throw new Error(error.message);
-      toast({ title: "Call initiated", description: `Provider: ${data?.provider || "twilio"}` });
+      if (error) {
+        const detail = await error.context?.json?.().catch(() => null);
+        throw new Error(detail?.error || error.message);
+      }
+      toast(data?.bridged
+        ? { title: "Your phone will ring now", description: `Answer it and we'll connect you to ${followup.person_name}.` }
+        : { title: "Call started" });
       queryClient.invalidateQueries({ queryKey: ["followup-calls", followup.id] });
     } catch (err) {
       toast({ title: "Call failed", description: err.message, variant: "destructive" });

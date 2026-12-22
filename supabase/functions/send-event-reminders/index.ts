@@ -1,4 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
+import { reminderDue } from "../_shared/event-reminder.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,15 +17,14 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    // Restrict to internal callers (pg_cron) presenting the service role key
-    const bearer = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    if (bearer !== serviceKey) {
+    const supabase = createClient(supabaseUrl, serviceKey);
+
+    // Only the scheduler (or other server code) may run this.
+    if (!(await isAuthorizedScheduler(req, supabase))) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    const supabase = createClient(supabaseUrl, serviceKey);
 
     const now = new Date();
     const today = now.toISOString().split("T")[0];
@@ -40,32 +41,14 @@ Deno.serve(async (req) => {
     let notificationCount = 0;
 
     for (const event of events || []) {
-      const eventDate = new Date(event.event_date);
-      const todayDate = new Date(today);
-      const diffDays = Math.round(
-        (eventDate.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      let shouldNotify = false;
-
-      // Check day-based reminders
+      const { notify, diffDays, done } = reminderDue(event, now);
       const dayReminders: number[] = event.reminder_days_before || [];
-      if (dayReminders.includes(diffDays)) {
-        shouldNotify = true;
-      }
-
-      // Check hour-based reminders
-      const hourReminders: number[] = event.reminder_hours_before || [];
-      if (hourReminders.length > 0 && event.start_time) {
-        const eventDateTime = new Date(`${event.event_date}T${event.start_time}`);
-        const diffMs = eventDateTime.getTime() - now.getTime();
-        const diffHours = Math.round(diffMs / (1000 * 60 * 60));
-        if (hourReminders.includes(diffHours)) {
-          shouldNotify = true;
+      if (!notify) {
+        if (done && dayReminders.length + (event.reminder_hours_before || []).length > 0) {
+          await supabase.from("events").update({ reminder_sent: true }).eq("id", event.id);
         }
+        continue;
       }
-
-      if (!shouldNotify) continue;
 
       // Build notification message
       const timeStr = event.start_time ? ` at ${event.start_time}` : "";
@@ -95,15 +78,8 @@ Deno.serve(async (req) => {
 
       notificationCount++;
 
-      // If this is the last reminder (event day or past all reminders), mark as sent
-      const minDayReminder = dayReminders.length > 0 ? Math.min(...dayReminders) : Infinity;
-      const minHourReminder = hourReminders.length > 0 ? Math.min(...hourReminders) : Infinity;
-      
-      if (diffDays <= minDayReminder && (minHourReminder === Infinity || diffDays === 0)) {
-        await supabase
-          .from("events")
-          .update({ reminder_sent: true })
-          .eq("id", event.id);
+      if (done) {
+        await supabase.from("events").update({ reminder_sent: true }).eq("id", event.id);
       }
     }
 
