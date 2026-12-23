@@ -1,3 +1,6 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import MemberPastoralHistory from "@/components/pastoralcare/MemberPastoralHistory";
+import { useUnitMembership } from "@/hooks/useUnitMembership";
 import { csvSafeCell } from "@/lib/csv-safe";
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +37,10 @@ const statusColors = {
 
 export default function Members() {
   const { isAdmin, isUnitLeader, isWSFLeader, isReportsOfficer, user, loading: authLoading, myMember, leaderUnits, myUnits, roles } = useAuth();
+  const { isMemberOfUnit: isPastoralMember } = useUnitMembership("Pastoral Care");
+  const pastoralOn = useTenantFeatureEnabled("/pastoral-care");
+  const canViewPastoralHistory = pastoralOn && (isAdmin || isPastoralMember || (leaderUnits || []).some(u => u.toLowerCase() === "pastoral care"));
+  const [historyMember, setHistoryMember] = useState(null);
   const isSuperAdmin = (roles || []).includes("super_admin");
   const { tenantId, scopeQuery } = useTenantQuery();
   const isLeader = isUnitLeader || isWSFLeader;
@@ -515,6 +522,7 @@ export default function Members() {
                             <Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            {canViewPastoralHistory && <DropdownMenuItem onClick={() => setHistoryMember(m)}>Pastoral history</DropdownMenuItem>}
                             {canEditMember(m) && (
                               <DropdownMenuItem onClick={() => openEdit(m)}><Edit className="h-4 w-4 mr-2" /> Edit</DropdownMenuItem>
                             )}
@@ -551,6 +559,13 @@ export default function Members() {
           )}
         </Card>
       )}
+
+      <Dialog open={!!historyMember && canViewPastoralHistory} onOpenChange={v => !v && setHistoryMember(null)}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Pastoral history — {historyMember?.first_name} {historyMember?.last_name}</DialogTitle></DialogHeader>
+          {historyMember && canViewPastoralHistory && <MemberPastoralHistory memberId={historyMember.id} />}
+        </DialogContent>
+      </Dialog>
 
       {/* Form Dialog */}
       <MemberFormDialog

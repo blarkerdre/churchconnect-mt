@@ -76,6 +76,7 @@ export default function LifeEventApprovalDialog({ open, onOpenChange, request, i
   const refetch = () => {
     qc.invalidateQueries({ queryKey: ["life-events"] });
     qc.invalidateQueries({ queryKey: ["pastoral-care"] });
+    qc.invalidateQueries({ queryKey: ["pastoral-history"] });
   };
 
   const approveStage1 = useMutation({

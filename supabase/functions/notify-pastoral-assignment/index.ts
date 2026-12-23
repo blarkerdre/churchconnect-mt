@@ -1,14 +1,14 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
+import { tenantSuspended, featureDisabled } from "../_shared/sender-guard.ts";
 import { resolveSmsFrom } from "../_shared/sms-sender.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkSmsQuota } from "../_shared/sms-quota.ts";
 import { sendRawManagedEmail } from "../_shared/managed-email.ts";
 import { emailSentRecently, smsSentRecently } from "../_shared/notice-dedupe.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+const RequestSchema = z.object({ case_id: z.string().uuid(), tenant_id: z.string().uuid(), is_new_request: z.boolean().optional() });
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/twilio";
 
@@ -28,18 +28,16 @@ Deno.serve(async (req) => {
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
     // Verify authentication
+    const svcClient = createClient(supabaseUrl, serviceKey);
+    const isServiceRole = await isAuthorizedScheduler(req, svcClient);
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
+    if (!isServiceRole && !authHeader?.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const token = authHeader.replace("Bearer ", "");
-    const isServiceRole = token === serviceKey;
-
-    const svcClient = createClient(supabaseUrl, serviceKey);
     let callerUserId: string | null = null;
 
     if (!isServiceRole) {
@@ -58,20 +56,22 @@ Deno.serve(async (req) => {
 
     const supabase = svcClient;
 
-    const { case_id, tenant_id: bodyTenantId, is_new_request } = await req.json();
-
-    if (!case_id) {
-      return new Response(JSON.stringify({ error: "case_id required" }), {
+    const parsed = RequestSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: parsed.error.flatten().fieldErrors }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const { case_id, tenant_id: bodyTenantId, is_new_request } = parsed.data;
 
     // Load the real pastoral care case - never trust client-supplied content
     const { data: pcRecord, error: pcErr } = await supabase
       .from("pastoral_care")
       .select("id, tenant_id, assigned_to, subject, care_type, description")
       .eq("id", case_id)
+      .eq("tenant_id", bodyTenantId)
       .maybeSingle();
 
     if (pcErr || !pcRecord) {
@@ -112,6 +112,10 @@ Deno.serve(async (req) => {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    if (await tenantSuspended(svcClient, tenant_id)) {
+      return new Response(JSON.stringify({ message: "Church communications paused" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (!assigned_to) {
@@ -251,7 +255,7 @@ Deno.serve(async (req) => {
     const smsEnabled = smsSetting?.value === true || smsSetting === null;
 
     // Send SMS notification (only if enabled)
-    if (recipientPhone && smsEnabled) {
+    if (recipientPhone && smsEnabled && !(await featureDisabled(svcClient, tenant_id, "/sms"))) {
       const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
       const TWILIO_API_KEY = Deno.env.get("TWILIO_API_KEY");
       const TWILIO_FROM = Deno.env.get("TWILIO_FROM_NUMBER");
@@ -301,12 +305,12 @@ Deno.serve(async (req) => {
               delivery_status: response.ok ? "queued" : null,
               tenant_id,
             });
-            }
 
             if (response.ok) {
               console.log("Pastoral care assignment SMS sent");
             } else {
               console.error("SMS send failed:", data);
+            }
             }
           } catch (err) {
             console.error("SMS error:", err);

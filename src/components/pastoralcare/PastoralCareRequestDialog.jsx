@@ -10,6 +10,7 @@ import { Loader2, Heart } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { pastoralRequestMemberId } from "@/lib/pastoral-request";
 import { useTenantQuery } from "@/hooks/useTenantQuery";
 
 const CATEGORIES = [
@@ -24,7 +25,7 @@ const SUBTYPES = [
   { value: "bereavement", label: "Bereavement" },
 ];
 
-export default function PastoralCareRequestDialog({ open, onOpenChange, currentUser, myMember, mode = "care" }) {
+export default function PastoralCareRequestDialog({ open, onOpenChange, currentUser, myMember, canLogForMember = false, mode = "care" }) {
   const { user } = useAuth();
   const { withTenant, tenantId, scopeQuery } = useTenantQuery();
   const queryClient = useQueryClient();
@@ -36,6 +37,18 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
     route_home_cell: false, route_unit: false,
   });
   const [submitted, setSubmitted] = useState(false);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [selectedMember, setSelectedMember] = useState(null);
+  const memberId = pastoralRequestMemberId({ canLogForMember: canLogForMember && !lifeEventMode, selectedMember, myMember });
+  const { data: memberOptions = [], isLoading: membersLoading, error: memberSearchError } = useQuery({
+    queryKey: ["pastoral-member-options", tenantId, memberSearch],
+    enabled: open && canLogForMember && !lifeEventMode && !!tenantId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("pastoral_member_options", { _tenant_id: tenantId, _search: memberSearch });
+      if (error) throw error;
+      return data || [];
+    },
+  });
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const isLifeEvent = lifeEventMode || form.category === "Life Event";
@@ -175,7 +188,7 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
       lifeEventMutation.mutate(form);
     } else {
       careMutation.mutate({
-        member_id: myMember?.id || null,
+        member_id: memberId,
         care_type: form.category,
         subject: form.title,
         description: form.description,
@@ -188,6 +201,8 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
 
   const handleClose = () => {
     onOpenChange(false);
+    setSelectedMember(null);
+    setMemberSearch("");
     setTimeout(() => {
       setForm({
         category: lifeEventMode ? "Life Event" : "", title: "", description: "",
@@ -238,6 +253,24 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
                   ? "Life events are reviewed by your leader(s), then visible to the Altar Ministry for pastor assignment."
                   : "Your request is confidential and will only be seen by pastoral leaders."}
               </p>
+
+              {canLogForMember && !lifeEventMode && (
+                <div className="space-y-2">
+                  <Label htmlFor="pastoral-member-search">Find church member</Label>
+                  <Input id="pastoral-member-search" placeholder="Search member names..." value={memberSearch} onChange={e => setMemberSearch(e.target.value)} />
+                  <Label htmlFor="pastoral-member-select">Care for</Label>
+                  <Select value={selectedMember?.id || "self"} onValueChange={id => setSelectedMember(memberOptions.find(m => m.id === id) || null)}>
+                    <SelectTrigger id="pastoral-member-select"><SelectValue placeholder="Select member" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="self">My own request</SelectItem>
+                      {selectedMember && !memberOptions.some(m => m.id === selectedMember.id) && <SelectItem value={selectedMember.id}>{selectedMember.first_name} {selectedMember.last_name}</SelectItem>}
+                      {memberOptions.map(m => <SelectItem key={m.id} value={m.id}>{m.first_name} {m.last_name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  {membersLoading && <p className="text-xs text-muted-foreground">Searching members...</p>}
+                  {memberSearchError && <p className="text-xs text-destructive">Could not load members: {memberSearchError.message}</p>}
+                </div>
+              )}
 
               {!lifeEventMode && (
                 <div className="space-y-1.5">

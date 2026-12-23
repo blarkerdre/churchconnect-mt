@@ -16,8 +16,8 @@ const statusColors = {
 export default function MemberPastoralHistory({ memberId }) {
   const { tenantId, scopeQuery } = useTenantQuery();
 
-  const { data: records = [], isLoading } = useQuery({
-    queryKey: ["pastoral_care", memberId, tenantId],
+  const { data: records = [], isLoading, error } = useQuery({
+    queryKey: ["pastoral-history", tenantId, memberId],
     queryFn: async () => {
       const { data, error } = await scopeQuery(
         supabase.from("pastoral_care").select("*").eq("member_id", memberId).order("created_at", { ascending: false })
@@ -25,10 +25,11 @@ export default function MemberPastoralHistory({ memberId }) {
       if (error) throw error;
       return data;
     },
-    enabled: !!memberId,
+    enabled: !!memberId && !!tenantId,
   });
 
   if (isLoading) return <p className="text-xs text-muted-foreground py-2">Loading pastoral history...</p>;
+  if (error) return <p className="text-xs text-destructive py-2">Could not load pastoral history: {error.message}</p>;
   if (!records.length) return <p className="text-xs text-muted-foreground py-2">No pastoral care records for this member.</p>;
 
   return (
@@ -37,9 +38,11 @@ export default function MemberPastoralHistory({ memberId }) {
         <div key={r.id} className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 border border-border text-sm">
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-0.5">
-              <span className="font-medium text-foreground truncate">{r.subject}</span>
+              <span className="font-medium text-foreground">{r.subject}</span>
               {r.confidential && <Lock className="h-3 w-3 text-destructive" />}
             </div>
+            {r.description && <p className="whitespace-pre-wrap text-muted-foreground mt-1">{r.description}</p>}
+            {r.resolution_notes && <p className="whitespace-pre-wrap mt-1"><b>Resolution:</b> {r.resolution_notes}</p>}
             <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
               <span>{r.care_type}</span>
               {r.created_at && <span>• {format(new Date(r.created_at), "d MMM yyyy")}</span>}

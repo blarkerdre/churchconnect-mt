@@ -162,22 +162,14 @@ export default function PastoralCare() {
   const updateMutation = useMutation({
     mutationFn: async ({ id, updates, caseData }) => {
       const payload = { status: updates.status, resolution_notes: updates.resolution_notes };
-      const isNewAssignment = updates.assigned_to && updates.assigned_to !== caseData?.assigned_to;
-      if (updates.assigned_to) payload.assigned_to = updates.assigned_to;
+      if (isPastoralLeader) payload.assigned_to = updates.assigned_to || null;
       const { error } = await supabase.from("pastoral_care").update(payload).eq("id", id).eq("tenant_id", tenantId);
       if (error) throw error;
-      if (isNewAssignment) {
-        try {
-          await supabase.functions.invoke("notify-pastoral-assignment", {
-            body: { assigned_to: updates.assigned_to, subject: caseData?.subject || "Pastoral Care Case", care_type: caseData?.care_type, description: caseData?.description, case_id: id, tenant_id: tenantId },
-          });
-        } catch (notifyErr) {
-          console.error("Failed to send pastoral assignment notification:", notifyErr);
-        }
-      }
+
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pastoral-care"] });
+      queryClient.invalidateQueries({ queryKey: ["pastoral-history"] });
       toast({ title: "Case updated" });
       setManageDialogOpen(false);
     },
@@ -397,6 +389,7 @@ export default function PastoralCare() {
         open={requestDialogOpen}
         onOpenChange={setRequestDialogOpen}
         myMember={myMember}
+        canLogForMember={canManage}
       />
 
       {/* New Life Event Dialog */}

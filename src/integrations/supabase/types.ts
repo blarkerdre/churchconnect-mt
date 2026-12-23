@@ -8380,6 +8380,10 @@ export type Database = {
         Args: { _registration_id: string }
         Returns: Json
       }
+      dispatch_pastoral_assignment_notice: {
+        Args: { _case_id: string; _new: boolean; _tenant_id: string }
+        Returns: undefined
+      }
       ensure_church_unit: {
         Args: { _name: string; _tenant: string }
         Returns: undefined
@@ -8812,6 +8816,10 @@ export type Database = {
         Args: { _ignore?: string[]; _new: Json; _old: Json }
         Returns: Json
       }
+      life_event_care_status: {
+        Args: { _stage: Database["public"]["Enums"]["life_event_stage"] }
+        Returns: Database["public"]["Enums"]["pastoral_care_status"]
+      }
       list_child_guardians: {
         Args: { _child_id: string; _tenant_id: string }
         Returns: {
@@ -8925,6 +8933,14 @@ export type Database = {
             }
             Returns: undefined
           }
+      pastoral_member_options: {
+        Args: { _search?: string; _tenant_id: string }
+        Returns: {
+          first_name: string
+          id: string
+          last_name: string
+        }[]
+      }
       person_in_tenant: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
