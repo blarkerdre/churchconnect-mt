@@ -184,7 +184,7 @@ export default function BookAppointmentDialog({ open, onOpenChange, myMember, ca
             {book.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
             {chosen ? `Book ${formatDay(chosen.slot_date)} at ${chosen.slot_time}` : "Choose a time"}
           </Button>
-          <p className="text-xs text-muted-foreground text-center">A confirmation is sent by email and text{mode === "video" ? ", with the video link" : ""}.</p>
+          <p className="text-xs text-muted-foreground text-center">A confirmation is sent by email and text{mode === "video" ? ", with the video link" : ""}. Reminders follow the day before and an hour before.</p>
           {!memberId && <p className="text-xs text-destructive">Your account is not linked to a member record in this church yet.</p>}
         </div>
       </DialogContent>

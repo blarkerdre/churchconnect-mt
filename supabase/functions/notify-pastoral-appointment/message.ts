@@ -1,22 +1,12 @@
 // Wording and rules for pastor appointment emails and texts.
-export const APP_BASE = "https://app.churchmanagementsuite.org";
-export type AppointmentEvent = "booked" | "cancelled" | "updated";
+import { escHtml, safeName } from "../_shared/pastoral-notice.ts";
+export { APP_BASE, contactFor, escHtml, safeName, type ContactRow } from "../_shared/pastoral-notice.ts";
+export type AppointmentEvent = "booked" | "cancelled" | "updated" | "reminder_day" | "reminder_hour";
 export type Role = "pastor" | "member";
-
-export interface ContactRow {
-  user_id?: string | null; first_name?: string | null; email?: string | null; phone?: string | null;
-  email_added_by_leader?: boolean | null; phone_added_by_leader?: boolean | null;
-}
 
 /** Only video rooms the app created itself are ever put in an email. */
 export function generatedMeetingLink(link: unknown): string | null {
   return typeof link === "string" && /^https:\/\/meet\.jit\.si\/Pastoral-[0-9a-f]{32}$/.test(link) ? link : null;
-}
-
-/** Names go into texts, so anything that could form a link or instruction is removed. */
-export function safeName(value: unknown, fallback: string): string {
-  const cleaned = String(value ?? "").replace(/[^\p{L}\p{M} '-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40);
-  return cleaned || fallback;
 }
 
 export function formatWhen(iso: string, timeZone: string): string {
@@ -29,21 +19,26 @@ export function formatWhen(iso: string, timeZone: string): string {
   return text.replace(/,/g, "");
 }
 
-/** Who is told: both on booking, everyone but the person who cancelled, and the member when details change. */
+/** Who is told: both on booking and for reminders, everyone but the person who cancelled, and the member when details change. */
 export function recipientsFor(event: AppointmentEvent, p: { pastorUserId: string; memberUserId: string | null; actor: string | null }) {
-  if (event === "booked") return { pastor: true, member: true };
+  if (event === "booked" || event === "reminder_day" || event === "reminder_hour") return { pastor: true, member: true };
   if (event === "updated") return { pastor: false, member: true };
   return { pastor: p.actor !== p.pastorUserId, member: !p.actor || p.actor !== p.memberUserId };
 }
 
 /**
- * Contact details a leader typed in for someone are only used when a church admin
- * or the person themselves caused the notice.
+ * Reminders go out the day before and again about an hour before (chosen by the owner).
+ * The job runs every hour, so "day" means 23.5-24.5 hours ahead and "hour" 30-90 minutes ahead;
+ * the wider windows only catch up after a missed run. A booking made in the last 2 hours
+ * has just had its confirmation, so it gets no day-before reminder.
  */
-export function contactFor(row: ContactRow | null | undefined, accountEmail: string | null | undefined, allowLeaderAdded: boolean) {
-  const email = accountEmail || (row?.email && (allowLeaderAdded || !row.email_added_by_leader) ? row.email : null);
-  const phone = row?.phone && (allowLeaderAdded || !row.phone_added_by_leader) ? row.phone : null;
-  return { email: email || null, phone: phone || null };
+export function remindersDue(startsAt: string, createdAt: string, now: Date): ("day" | "hour")[] {
+  const minutes = (new Date(startsAt).getTime() - now.getTime()) / 60000;
+  const bookedMinutesAgo = (now.getTime() - new Date(createdAt).getTime()) / 60000;
+  const due: ("day" | "hour")[] = [];
+  if (minutes > 20 * 60 && minutes <= 24 * 60 + 30 && bookedMinutesAgo >= 120) due.push("day");
+  if (minutes > 15 && minutes <= 90) due.push("hour");
+  return due;
 }
 
 export interface NoticeInput {
@@ -57,19 +52,20 @@ export function smsText(n: NoticeInput): string {
   const first = safeName(n.firstName, "there");
   const other = n.role === "pastor" ? safeName(n.memberName, "a member") : safeName(n.pastorName, "the pastor");
   const church = safeName(n.church, "Your church");
+  if (n.event === "reminder_day") return `Hi ${first}, a reminder of your ${how(n.mode)} appointment with ${other} tomorrow, ${n.when}. - ${church}`;
+  if (n.event === "reminder_hour") return `Hi ${first}, your ${how(n.mode)} appointment with ${other} starts soon, at ${n.when}.${n.mode === "video" ? " Join from the church app or your email." : ""} - ${church}`;
   if (n.event === "cancelled") return `Hi ${first}, the ${how(n.mode)} appointment with ${other} on ${n.when} was cancelled. - ${church}`;
   if (n.event === "updated") return `Hi ${first}, the details of your appointment with ${other} on ${n.when} changed. Please check the church app. - ${church}`;
   if (n.role === "pastor") return `Hi ${first}, ${other} booked a ${how(n.mode)} appointment with you for ${n.when}. Details are in the church app. - ${church}`;
   return `Hi ${first}, your ${how(n.mode)} appointment with ${other} is booked for ${n.when}. ${n.mode === "video" ? "The video link is in the church app and your email." : "Details are in the church app."} - ${church}`;
 }
 
-export const escHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 export function emailContent(n: NoticeInput & { location?: string | null; videoLink?: string | null; appUrl: string }) {
   const other = n.role === "pastor" ? (n.memberName || "a member") : (n.pastorName || "the pastor");
-  const heading = n.event === "cancelled" ? "Appointment cancelled" : n.event === "updated" ? "Appointment details updated" : "Appointment confirmed";
-  const intro = n.event === "cancelled" ? `The appointment with ${other} was cancelled.`
+  const reminder = n.event === "reminder_day" || n.event === "reminder_hour";
+  const heading = reminder ? "Appointment reminder" : n.event === "cancelled" ? "Appointment cancelled" : n.event === "updated" ? "Appointment details updated" : "Appointment confirmed";
+  const intro = reminder ? `Your appointment with ${other} ${n.event === "reminder_day" ? "is tomorrow" : "starts soon"}.`
+    : n.event === "cancelled" ? `The appointment with ${other} was cancelled.`
     : n.event === "updated" ? `The details of your appointment with ${other} changed.`
     : n.role === "pastor" ? `${other} booked an appointment with you.` : `Your appointment with ${other} is booked.`;
   const link = n.event !== "cancelled" && n.mode === "video" ? generatedMeetingLink(n.videoLink) : null;

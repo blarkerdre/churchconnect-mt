@@ -11,6 +11,7 @@ vi.mock("../_shared/sms-quota.ts", () => ({ checkSmsQuota: vi.fn() }));
 vi.mock("../_shared/managed-email.ts", () => ({ sendRawManagedEmail: vi.fn() }));
 vi.mock("../_shared/notice-dedupe.ts", () => ({ emailSentRecently: vi.fn(), smsSentRecently: vi.fn() }));
 vi.mock("../_shared/sender-guard.ts", () => ({ tenantSuspended: vi.fn(), featureDisabled: vi.fn(), authorIsChurchAdmin: vi.fn() }));
+vi.mock("../_shared/call-bridge.ts", () => ({ normalizeCallNumber: vi.fn() }));
 let handler: (req: Request) => Promise<Response>;
 const ids = { appointment_id: "00000000-0000-4000-8000-000000000001", tenant_id: "00000000-0000-4000-8000-000000000002" };
 const post = (body: unknown, headers: Record<string, string> = {}) =>
@@ -23,6 +24,7 @@ beforeEach(() => { state.scheduler = false; state.lookup.mockResolvedValue({ dat
 describe("pastor appointment notice access", () => {
   it("refuses anyone but the trusted saved-record job, signed-in people included", async () => {
     expect((await post({ ...ids, event: "booked" }, { Authorization: "Bearer someone" })).status).toBe(401);
+    expect((await post({ task: "reminders" }, { Authorization: "Bearer someone" })).status).toBe(401);
   });
   it("requires a known kind of notice", async () => {
     state.scheduler = true;

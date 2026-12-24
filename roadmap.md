@@ -24,4 +24,9 @@ Outside this batch: configurable care categories.
 - [x] Email and text notices for booked, cancelled and changed appointments.
 - [x] Private Jitsi Meet link created automatically for video bookings.
 
-Not included: reminders before an appointment. Real email/text delivery not yet tried (it would message real people).
+# Pastoral Care alerts by email and text, and reminders
+- [x] Case status changes and new requests also go by email and text.
+- [x] Life event alerts (review, final approval, not approved, approved, assignment updated) go by bell, email and text, sent by the server.
+- [x] Appointment reminders to pastor and member: day before and about an hour before (bell, email, text).
+
+Real email/text delivery not yet tried (it would message real people).

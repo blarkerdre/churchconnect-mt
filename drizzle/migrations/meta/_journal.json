@@ -540,6 +540,13 @@
       "when": 1798129457892,
       "tag": "0076_pastor_own_times_meeting_links_and_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798132355200,
+      "tag": "0077_pastoral_notices_email_text_and_reminders",
+      "breakpoints": true
     }
   ]
 }

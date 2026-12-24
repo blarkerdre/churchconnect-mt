@@ -4233,6 +4233,43 @@ export type Database = {
           },
         ]
       }
+      pastoral_appointment_reminders: {
+        Row: {
+          appointment_id: string
+          kind: string
+          sent_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          kind: string
+          sent_at?: string
+          tenant_id: string
+        }
+        Update: {
+          appointment_id?: string
+          kind?: string
+          sent_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pastoral_appointment_reminders_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "pastoral_appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pastoral_appointment_reminders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pastoral_appointments: {
         Row: {
           booked_by: string | null
@@ -8371,6 +8408,10 @@ export type Database = {
         Args: { _delta: number; _tenant_id: string }
         Returns: number
       }
+      altar_ministry_user_ids: {
+        Args: { _tenant_id: string }
+        Returns: string[]
+      }
       approve_course_registration: {
         Args: { _registration_id: string }
         Returns: {
@@ -8548,6 +8589,16 @@ export type Database = {
       }
       dispatch_pastoral_assignment_notice: {
         Args: { _case_id: string; _new: boolean; _tenant_id: string }
+        Returns: undefined
+      }
+      dispatch_pastoral_record_notice: {
+        Args: {
+          _actor: string
+          _event: string
+          _kind: string
+          _record_id: string
+          _tenant_id: string
+        }
         Returns: undefined
       }
       ensure_church_unit: {
@@ -8990,6 +9041,7 @@ export type Database = {
         Args: { _stage: Database["public"]["Enums"]["life_event_stage"] }
         Returns: Database["public"]["Enums"]["pastoral_care_status"]
       }
+      life_event_label: { Args: { _subtype: string }; Returns: string }
       life_event_route_for: {
         Args: { _exclude: string; _member_id: string; _tenant_id: string }
         Returns: {

@@ -22,16 +22,7 @@ export function LifeEventStageBadge({ stage }) {
   return <Badge className={`border-0 ${lifeEventStageColor(stage)}`}>{lifeEventStageLabel(stage)}</Badge>;
 }
 
-async function notify({ tenantId, recipients, title, message, refId }) {
-  if (!recipients?.length) return;
-  const rows = recipients.map(uid => ({
-    user_id: uid, tenant_id: tenantId, title, message,
-    type: "pastoral_life_event", reference_id: refId, reference_type: "life_event_requests",
-  }));
-  const { error } = await supabase.from("notifications").insert(rows);
-  if (error) console.error("notify failed:", error.message);
-}
-
+// Bell alerts, emails and texts are sent by the server when the record is saved.
 export default function LifeEventApprovalDialog({ open, onOpenChange, request, isRoutedLeader }) {
   const { user, isAdmin } = useAuth();
   const { tenantId } = useTenantQuery();
@@ -69,13 +60,6 @@ export default function LifeEventApprovalDialog({ open, onOpenChange, request, i
       }).eq("id", request.id).eq("tenant_id", tenantId);
       if (error) throw error;
 
-      // notify altar ministry members
-      const altarIds = altarPeople.map(p => p.user_id);
-      await notify({
-        tenantId, recipients: altarIds, refId: request.id,
-        title: "New Life Event awaiting Altar Ministry",
-        message: `${SUBTYPE_LABEL[request.subtype]}: ${request.subject_name}`,
-      });
       await logAudit("life_event.approve_stage1", "life_event_requests", request.id, { note: stage1Note }, tenantId);
     },
     onSuccess: () => { toast({ title: "Approved - sent to Altar Ministry" }); refetch(); onOpenChange(false); },
@@ -92,11 +76,6 @@ export default function LifeEventApprovalDialog({ open, onOpenChange, request, i
         rejection_reason: rejectionReason,
       }).eq("id", request.id).eq("tenant_id", tenantId);
       if (error) throw error;
-      await notify({
-        tenantId, recipients: [request.created_by], refId: request.id,
-        title: "Life Event request not approved",
-        message: `${SUBTYPE_LABEL[request.subtype]}: ${request.subject_name}. Reason: ${rejectionReason}`,
-      });
       await logAudit("life_event.reject", "life_event_requests", request.id, { reason: rejectionReason }, tenantId);
     },
     onSuccess: () => { toast({ title: "Rejected" }); refetch(); onOpenChange(false); },
@@ -116,25 +95,6 @@ export default function LifeEventApprovalDialog({ open, onOpenChange, request, i
       }).eq("id", request.id).eq("tenant_id", tenantId);
       if (error) throw error;
 
-      const pastorNames = altarPeople.filter(p => pastorIds.includes(p.user_id)).map(p => p.name);
-      const ownerName = altarPeople.find(p => p.user_id === ownerId)?.name || "the Altar Ministry";
-      const memberMsg = pastorNames.length
-        ? `Your ${SUBTYPE_LABEL[request.subtype]} request has been ${wasApproved ? "updated" : "approved"}. Assigned pastor(s): ${pastorNames.join(", ")}.`
-        : `Your ${SUBTYPE_LABEL[request.subtype]} request has been ${wasApproved ? "updated" : "approved"}. The Altar Ministry will be in touch.`;
-
-      await notify({
-        tenantId, recipients: [request.created_by], refId: request.id,
-        title: wasApproved ? "Life Event assignment updated" : "Life Event approved",
-        message: memberMsg,
-      });
-      const teamRecipients = [...new Set([ownerId, ...pastorIds])].filter(id => id && id !== user.id);
-      if (teamRecipients.length) {
-        await notify({
-          tenantId, recipients: teamRecipients, refId: request.id,
-          title: wasApproved ? "Life Event assignment updated" : "You've been assigned to a Life Event",
-          message: `${SUBTYPE_LABEL[request.subtype]}: ${request.subject_name}${request.event_date ? ` on ${request.event_date}` : ""}. Owner: ${ownerName}.`,
-        });
-      }
       await logAudit(wasApproved ? "life_event.reassign" : "life_event.final_approve",
                      "life_event_requests", request.id,
                      { owner: ownerId, pastors: pastorIds }, tenantId);
