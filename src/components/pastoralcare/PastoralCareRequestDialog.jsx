@@ -12,26 +12,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { pastoralRequestMemberId } from "@/lib/pastoral-request";
 import { useTenantQuery } from "@/hooks/useTenantQuery";
-
-const CATEGORIES = [
-  "Prayer Request", "Counselling", "Visitation", "Hospital Visit",
-  "Bereavement", "Marriage", "Financial Support", "Other",
-];
-
-const SUBTYPES = [
-  { value: "childbirth", label: "Childbirth" },
-  { value: "naming_dedication", label: "Naming / Dedication" },
-  { value: "marriage", label: "Marriage" },
-  { value: "bereavement", label: "Bereavement" },
-];
+import { CARE_CATEGORIES as CATEGORIES, LIFE_EVENT_SUBTYPES as SUBTYPES } from "@/lib/pastoral-records";
 
 export default function PastoralCareRequestDialog({ open, onOpenChange, currentUser, myMember, canLogForMember = false, mode = "care" }) {
   const { user } = useAuth();
-  const { withTenant, tenantId, scopeQuery } = useTenantQuery();
+  const { withTenant, tenantId } = useTenantQuery();
   const queryClient = useQueryClient();
   const lifeEventMode = mode === "lifeEvent";
   const [form, setForm] = useState({
-    category: lifeEventMode ? "Life Event" : "", title: "", description: "",
+    category: "", title: "", description: "",
     subtype: "childbirth", subject_name: "", event_date: "",
     pastor_requested: true,
     route_home_cell: false, route_unit: false,
@@ -39,10 +28,10 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
   const [submitted, setSubmitted] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
-  const memberId = pastoralRequestMemberId({ canLogForMember: canLogForMember && !lifeEventMode, selectedMember, myMember });
+  const memberId = pastoralRequestMemberId({ canLogForMember, selectedMember, myMember });
   const { data: memberOptions = [], isLoading: membersLoading, error: memberSearchError } = useQuery({
     queryKey: ["pastoral-member-options", tenantId, memberSearch],
-    enabled: open && canLogForMember && !lifeEventMode && !!tenantId,
+    enabled: open && canLogForMember && !!tenantId,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("pastoral_member_options", { _tenant_id: tenantId, _search: memberSearch });
       if (error) throw error;
@@ -51,102 +40,53 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
   });
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const isLifeEvent = lifeEventMode || form.category === "Life Event";
+  const isLifeEvent = lifeEventMode;
 
-  // Look up the submitting member's home-cell leader & unit leaders for the route
-  const { data: routeOptions } = useQuery({
-    queryKey: ["life-event-route-options", user?.id, tenantId],
-    enabled: !!user?.id && !!tenantId && isLifeEvent,
+  // Who can review a life event for the chosen member (worked out by the server).
+  const { data: routeOptions, error: routeError } = useQuery({
+    queryKey: ["life-event-route-options", tenantId, memberId],
+    enabled: open && isLifeEvent && !!tenantId && !!memberId,
     queryFn: async () => {
-      const { data: m } = await scopeQuery(
-        supabase.from("members")
-          .select("id, church_unit, wsf_centre_id")
-          .eq("user_id", user.id)
-      );
-      const mem = m?.[0];
-      let homeCellLeaderId = null;
-      let homeCellName = null;
-      if (mem?.wsf_centre_id) {
-        const { data: centre } = await scopeQuery(
-          supabase.from("wsf_centres").select("name, leader_id").eq("id", mem.wsf_centre_id)
-        );
-        homeCellLeaderId = centre?.[0]?.leader_id || null;
-        homeCellName = centre?.[0]?.name || null;
-      }
-      const unitNames = (mem?.church_unit || "").split(",").map(s => s.trim()).filter(Boolean);
-      let unitLeaderIds = [];
-      let resolvedUnits = [];
-      if (unitNames.length) {
-        const { data: ulas } = await scopeQuery(
-          supabase.from("unit_leader_assignments").select("user_id, unit_name")
-            .in("unit_name", unitNames)
-        );
-        unitLeaderIds = [...new Set((ulas || []).map(u => u.user_id))];
-        resolvedUnits = [...new Set((ulas || []).map(u => u.unit_name))];
-      }
-      return { homeCellLeaderId, homeCellName, unitLeaderIds, resolvedUnits };
+      const { data, error } = await supabase.rpc("life_event_route_options", { _tenant_id: tenantId, _member_id: memberId });
+      if (error) throw error;
+      const rows = data || [];
+      return {
+        homeCell: rows.find(r => r.kind === "home_cell_leader")?.label || null,
+        units: rows.filter(r => r.kind === "unit_leader").map(r => r.label),
+      };
     },
   });
 
   useEffect(() => {
-    // default-check routes once we have options
+    // Tick every available approver whenever the member (and so the leaders) changes.
     if (isLifeEvent && routeOptions) {
-      setForm(f => ({
-        ...f,
-        route_home_cell: f.route_home_cell || !!routeOptions.homeCellLeaderId,
-        route_unit: f.route_unit || (routeOptions.unitLeaderIds?.length > 0),
-      }));
+      setForm(f => ({ ...f, route_home_cell: !!routeOptions.homeCell, route_unit: routeOptions.units.length > 0 }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLifeEvent, routeOptions?.homeCellLeaderId, routeOptions?.unitLeaderIds?.length]);
+  }, [isLifeEvent, routeOptions]);
 
   const lifeEventMutation = useMutation({
     mutationFn: async (data) => {
       const route = [];
-      const routeUserIds = [];
-      if (data.route_home_cell && routeOptions?.homeCellLeaderId) {
-        route.push("home_cell_leader");
-        routeUserIds.push(routeOptions.homeCellLeaderId);
-      }
-      if (data.route_unit && routeOptions?.unitLeaderIds?.length) {
-        route.push("unit_leader");
-        routeOptions.unitLeaderIds.forEach(id => routeUserIds.push(id));
-      }
+      if (data.route_home_cell && routeOptions?.homeCell) route.push("home_cell_leader");
+      if (data.route_unit && routeOptions?.units.length) route.push("unit_leader");
       if (route.length === 0) throw new Error("Please select at least one approver (Home Cell Leader or Unit Leader).");
-      const uniqIds = [...new Set(routeUserIds)];
-
-      const subtypeLabel = SUBTYPES.find(s => s.value === data.subtype)?.label || data.subtype;
-      const subjectLine = `${subtypeLabel}: ${data.subject_name}`;
-
-      // create the pastoral_care shell so it appears in the unified list
-      const { data: pc, error: pcErr } = await supabase.from("pastoral_care").insert(withTenant({
-        member_id: myMember?.id || null,
-        care_type: "Life Event",
-        subject: subjectLine,
-        description: data.description || null,
-        status: "Open",
-        confidential: false,
-        created_by: user?.id,
-      })).select("id").single();
-      if (pcErr) throw pcErr;
-
-      const { error: leErr } = await supabase.from("life_event_requests").insert(withTenant({
-        pastoral_care_id: pc.id,
-        member_id: myMember?.id || null,
-        created_by: user.id,
-        subtype: data.subtype,
-        subject_name: data.subject_name,
-        event_date: data.event_date || null,
-        pastor_requested: !!data.pastor_requested,
-        notes: data.description || null,
-        approval_route: route,
-        route_user_ids: uniqIds,
-      }));
-      if (leErr) throw leErr;
+      // The life event and its pastoral case are saved together, or not at all.
+      const { error } = await supabase.rpc("submit_life_event", {
+        _tenant_id: tenantId,
+        _member_id: memberId,
+        _subtype: data.subtype,
+        _subject_name: data.subject_name,
+        _event_date: data.event_date || null,
+        _pastor_requested: !!data.pastor_requested,
+        _notes: data.description || null,
+        _route: route,
+      });
+      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pastoral-care"] });
       queryClient.invalidateQueries({ queryKey: ["life-events"] });
+      queryClient.invalidateQueries({ queryKey: ["pastoral-history"] });
       setSubmitted(true);
     },
   });
@@ -205,7 +145,7 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
     setMemberSearch("");
     setTimeout(() => {
       setForm({
-        category: lifeEventMode ? "Life Event" : "", title: "", description: "",
+        category: "", title: "", description: "",
         subtype: "childbirth", subject_name: "", event_date: "",
         pastor_requested: true, route_home_cell: false, route_unit: false,
       });
@@ -217,12 +157,12 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
   const error = lifeEventMutation.error || careMutation.error;
 
   const canSubmit = useMemo(() => {
-    if (!form.category) return false;
     if (isLifeEvent) {
-      return !!form.subject_name && !!form.subtype && (form.route_home_cell || form.route_unit);
+      return !!memberId && !!form.subject_name.trim() && !!form.subtype
+        && ((form.route_home_cell && !!routeOptions?.homeCell) || (form.route_unit && routeOptions?.units.length > 0));
     }
-    return !!form.title;
-  }, [form, isLifeEvent]);
+    return !!form.category && !!form.title;
+  }, [form, isLifeEvent, memberId, routeOptions]);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -254,15 +194,15 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
                   : "Your request is confidential and will only be seen by pastoral leaders."}
               </p>
 
-              {canLogForMember && !lifeEventMode && (
+              {canLogForMember && (
                 <div className="space-y-2">
                   <Label htmlFor="pastoral-member-search">Find church member</Label>
                   <Input id="pastoral-member-search" placeholder="Search member names..." value={memberSearch} onChange={e => setMemberSearch(e.target.value)} />
-                  <Label htmlFor="pastoral-member-select">Care for</Label>
+                  <Label htmlFor="pastoral-member-select">{lifeEventMode ? "Life event for" : "Care for"}</Label>
                   <Select value={selectedMember?.id || "self"} onValueChange={id => setSelectedMember(memberOptions.find(m => m.id === id) || null)}>
                     <SelectTrigger id="pastoral-member-select"><SelectValue placeholder="Select member" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="self">My own request</SelectItem>
+                      <SelectItem value="self">{lifeEventMode ? "Myself" : "My own request"}</SelectItem>
                       {selectedMember && !memberOptions.some(m => m.id === selectedMember.id) && <SelectItem value={selectedMember.id}>{selectedMember.first_name} {selectedMember.last_name}</SelectItem>}
                       {memberOptions.map(m => <SelectItem key={m.id} value={m.id}>{m.first_name} {m.last_name}</SelectItem>)}
                     </SelectContent>
@@ -314,28 +254,33 @@ export default function PastoralCareRequestDialog({ open, onOpenChange, currentU
                     <Label className="text-sm">Send approval request to *</Label>
                     <div className="flex items-center gap-2">
                       <input id="route_hc" type="checkbox"
-                             disabled={!routeOptions?.homeCellLeaderId}
+                             disabled={!routeOptions?.homeCell}
                              checked={form.route_home_cell}
                              onChange={e => set("route_home_cell", e.target.checked)}
                              className="rounded border-border" />
                       <Label htmlFor="route_hc" className="text-sm">
                         Home Cell Leader
-                        {routeOptions?.homeCellName && <span className="text-muted-foreground"> ({routeOptions.homeCellName})</span>}
-                        {!routeOptions?.homeCellLeaderId && <span className="text-muted-foreground"> - none on record</span>}
+                        {routeOptions?.homeCell && <span className="text-muted-foreground"> ({routeOptions.homeCell})</span>}
+                        {routeOptions && !routeOptions.homeCell && <span className="text-muted-foreground"> - none on record</span>}
                       </Label>
                     </div>
                     <div className="flex items-center gap-2">
                       <input id="route_ul" type="checkbox"
-                             disabled={!routeOptions?.unitLeaderIds?.length}
+                             disabled={!routeOptions?.units.length}
                              checked={form.route_unit}
                              onChange={e => set("route_unit", e.target.checked)}
                              className="rounded border-border" />
                       <Label htmlFor="route_ul" className="text-sm">
                         Unit Leader
-                        {routeOptions?.resolvedUnits?.length ? <span className="text-muted-foreground"> ({routeOptions.resolvedUnits.join(", ")})</span> : null}
-                        {!routeOptions?.unitLeaderIds?.length && <span className="text-muted-foreground"> - none on record</span>}
+                        {routeOptions?.units.length ? <span className="text-muted-foreground"> ({routeOptions.units.join(", ")})</span> : null}
+                        {routeOptions && !routeOptions.units.length && <span className="text-muted-foreground"> - none on record</span>}
                       </Label>
                     </div>
+                    {!memberId && <p className="text-xs text-destructive">Your sign-in is not linked to a member record yet, so a life event cannot be submitted.</p>}
+                    {routeError && <p className="text-xs text-destructive">Could not load approvers: {routeError.message}</p>}
+                    {routeOptions && !routeOptions.homeCell && !routeOptions.units.length && (
+                      <p className="text-xs text-muted-foreground">No other Home Cell or unit leader is on record for this member, so there is nobody to approve the request yet.</p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">

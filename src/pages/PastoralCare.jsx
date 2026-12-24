@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { csvSafeCell } from "@/lib/csv-safe";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Heart, Search, Lock, User, CalendarDays, Plus, Loader2, UserCheck, Download, Sparkles, Settings } from "lucide-react";
+import { Heart, Lock, User, CalendarDays, Plus, Loader2, UserCheck, Download, Sparkles, Settings } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/use-toast";
@@ -21,17 +22,16 @@ import { useAltarMinistry } from "@/hooks/useAltarMinistry";
 import PrintReportButton from "@/components/PrintReportButton";
 import LifeEventApprovalDialog, { LifeEventStageBadge } from "@/components/pastoralcare/LifeEventApprovalDialog";
 import PastoralCareRequestDialog from "@/components/pastoralcare/PastoralCareRequestDialog";
+import PastoralRecordFilters from "@/components/pastoralcare/PastoralRecordFilters";
 import ModuleTour from "@/components/tour/ModuleTour";
+import {
+  CARE_STATUSES, CARE_STATUS_COLORS as statusColors, LIFE_EVENT_STAGES, careStatusCounts, downloadCsv,
+  lifeEventStageLabel, lifeEventTitle, matchesRecordFilters, recordMemberName,
+} from "@/lib/pastoral-records";
 
-const statusColors = {
-  "Open": "bg-accent/10 text-accent",
-  "In Progress": "bg-primary/10 text-primary",
-  "Resolved": "bg-chart-3/10 text-chart-3",
-  "Closed": "bg-muted text-muted-foreground",
-};
-
-const CARE_TYPES = ["Counselling", "Visitation", "Prayer Request", "Hospital Visit", "Bereavement", "Marriage", "Financial Support", "Other"];
-const ALL_STATUSES = ["Open", "In Progress", "Resolved", "Closed"];
+const CASE_STATUS_OPTIONS = CARE_STATUSES.map(s => ({ value: s, label: s }));
+const today = () => new Date().toISOString().split("T")[0];
+const ukDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB") : "");
 
 export default function PastoralCare() {
   const { user, isAdmin, leaderUnits, myMember } = useAuth();
@@ -39,27 +39,37 @@ export default function PastoralCare() {
   const { isMemberOfUnit: isPastoralUnit } = useUnitMembership("Pastoral Care");
   const { unitName: altarUnitName, isMember: isAltarMember, isLeader: isAltarLeader } = useAltarMinistry();
   const canManage = isAdmin || leaderUnits.includes("Pastoral Care") || isPastoralUnit;
+  const canManageEvents = isAdmin || isAltarMember || isAltarLeader;
   const isPastoralLeader = isAdmin || leaderUnits.includes("Pastoral Care");
   const { enabled: canCreateRequest } = useSubFeature("pastoral.create_request");
   const { enabled: canAssignCases } = useSubFeature("pastoral.assign_cases");
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [filterStatus, setFilterStatus] = useState("All");
-  const [requestDialogOpen, setRequestDialogOpen] = useState(false);
-  const [lifeEventDialogOpen, setLifeEventDialogOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("cases");
+
+  // Tab, filters and the open life event live in the page address so they can be linked to.
+  const [params, setParams] = useSearchParams();
+  const setParam = (key, value) => setParams(prev => {
+    const next = new URLSearchParams(prev);
+    if (value && value !== "All") next.set(key, value); else next.delete(key);
+    return next;
+  }, { replace: true });
+  const activeTab = params.get("tab") === "events" ? "events" : "cases";
+  const search = params.get("q") || "";
+  const dateFrom = params.get("from") || "";
+  const dateTo = params.get("to") || "";
+  const filterStatus = params.get("status") || "All";
+  const filterStage = params.get("stage") || "All";
+
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestMode, setRequestMode] = useState("care");
+  const openRequest = (mode) => { setRequestMode(mode); setRequestOpen(true); };
   const [manageDialogOpen, setManageDialogOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
-  const [form, setForm] = useState({ subject: "", care_type: "Prayer Request", description: "", confidential: false });
   const [statusUpdate, setStatusUpdate] = useState({ status: "", resolution_notes: "", assigned_to: "" });
   const [detailCase, setDetailCase] = useState(null);
-  const [activeLifeEvent, setActiveLifeEvent] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [altarSetting, setAltarSetting] = useState("");
 
-  const { data: cases = [], isLoading } = useQuery({
+  const { data: cases = [], isLoading, error: casesError } = useQuery({
     queryKey: ["pastoral-care", tenantId],
     queryFn: async () => {
       const { data, error } = await scopeQuery(
@@ -110,7 +120,7 @@ export default function PastoralCare() {
     },
   });
 
-  const { data: lifeEvents = [] } = useQuery({
+  const { data: lifeEvents = [], isLoading: eventsLoading, error: eventsError } = useQuery({
     queryKey: ["life-events", tenantId],
     enabled: !!tenantId,
     queryFn: async () => {
@@ -124,20 +134,27 @@ export default function PastoralCare() {
     },
   });
 
+  // A life event's linked case is the same request, so it is listed once, under Life Events.
   const lifeEventCaseIds = new Set(lifeEvents.map(le => le.pastoral_care_id).filter(Boolean));
-
-  // Exclude life-event-linked pastoral_care rows from the regular list - life events
-  // get their own dedicated cards below.
-  const regularCases = cases.filter(c => !lifeEventCaseIds.has(c.id));
+  const regularCases = cases.filter(c => !lifeEventCaseIds.has(c.id) && c.care_type !== "Life Event");
   const visibleCases = canManage ? regularCases : regularCases.filter(c => c.created_by === user?.id);
 
-  const filtered = visibleCases.filter(r => {
-    const matchSearch = `${r.subject} ${r.members?.first_name || ""} ${r.members?.last_name || ""} ${r.care_type}`.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = filterStatus === "All" || r.status === filterStatus;
-    const dateField = r.created_at?.split("T")[0] || "";
-    const matchDate = (!dateFrom || dateField >= dateFrom) && (!dateTo || dateField <= dateTo);
-    return matchSearch && matchStatus && matchDate;
-  });
+  const filtered = visibleCases.filter(r => matchesRecordFilters(
+    { text: `${r.subject} ${recordMemberName(r)} ${r.care_type}`, state: r.status, createdAt: r.created_at },
+    { search, state: filterStatus, from: dateFrom, to: dateTo },
+  ));
+  const filteredEvents = lifeEvents.filter(le => matchesRecordFilters(
+    { text: `${lifeEventTitle(le)} ${recordMemberName(le)}`, state: le.stage, createdAt: le.created_at },
+    { search, state: filterStage, from: dateFrom, to: dateTo },
+  ));
+  const counts = careStatusCounts(filtered, filteredEvents);
+
+  const canOpenEvent = (le) => isAdmin || isAltarMember || isAltarLeader
+    || (le.route_user_ids || []).includes(user?.id)
+    || le.created_by === user?.id || le.assigned_owner_id === user?.id
+    || (le.assigned_pastor_ids || []).includes(user?.id);
+  const requestedEvent = lifeEvents.find(le => le.id === params.get("event"));
+  const activeLifeEvent = requestedEvent && canOpenEvent(requestedEvent) ? requestedEvent : null;
 
   const assigneeMap = {};
   pastoralUnitMembers.forEach(p => { assigneeMap[p.user_id] = p.full_name || p.email || "Unknown"; });
@@ -176,25 +193,16 @@ export default function PastoralCare() {
     onError: (err) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
 
-  const downloadCSV = () => {
-    const headers = ["Subject", "Member", "Type", "Status", "Confidential", "Assigned To", "Created Date", "Resolution Notes"];
-    const rows = filtered.map(r => [
-      r.subject,
-      r.members ? `${r.members.first_name} ${r.members.last_name}` : "",
-      r.care_type,
-      r.status,
-      r.confidential ? "Yes" : "No",
-      r.assigned_to ? (assigneeMap[r.assigned_to] || "") : "",
-      r.created_at ? new Date(r.created_at).toLocaleDateString("en-GB") : "",
-      r.resolution_notes || "",
-    ]);
-    const csv = [headers, ...rows].map(r => r.map(c => csvSafeCell(c)).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `pastoral-care-${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-  };
+  const caseHeaders = ["Subject", "Member", "Type", "Status", "Confidential", "Assigned To", "Created Date", "Resolution Notes"];
+  const caseRows = () => filtered.map(r => [
+    r.subject, recordMemberName(r), r.care_type, r.status, r.confidential ? "Yes" : "No",
+    r.assigned_to ? (assigneeMap[r.assigned_to] || "") : "", ukDate(r.created_at), r.resolution_notes || "",
+  ]);
+  const eventHeaders = ["Life Event", "Member", "Event Date", "Stage", "Pastor Requested", "Submitted"];
+  const eventRows = () => filteredEvents.map(le => [
+    lifeEventTitle(le), recordMemberName(le), ukDate(le.event_date), lifeEventStageLabel(le.stage),
+    le.pastor_requested ? "Yes" : "No", ukDate(le.created_at),
+  ]);
 
   const openManage = (c) => {
     setSelectedCase(c);
@@ -206,81 +214,43 @@ export default function PastoralCare() {
     <div className="space-y-6">
     <ModuleTour tourId="pastoral-care-v1" />
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-foreground">{filtered.length}</p><p className="text-xs text-muted-foreground">Total Cases</p></CardContent></Card>
-        <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-accent">{filtered.filter(r => r.status === "Open").length}</p><p className="text-xs text-muted-foreground">Open</p></CardContent></Card>
-        <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-primary">{filtered.filter(r => r.status === "In Progress").length}</p><p className="text-xs text-muted-foreground">In Progress</p></CardContent></Card>
-        <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-chart-3">{filtered.filter(r => r.status === "Resolved").length}</p><p className="text-xs text-muted-foreground">Resolved</p></CardContent></Card>
+        <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-foreground">{counts.total}</p><p className="text-xs text-muted-foreground">Cases &amp; Life Events</p></CardContent></Card>
+        <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-accent">{counts.Open}</p><p className="text-xs text-muted-foreground">Open</p></CardContent></Card>
+        <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-primary">{counts["In Progress"]}</p><p className="text-xs text-muted-foreground">In Progress</p></CardContent></Card>
+        <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-chart-3">{counts.Resolved}</p><p className="text-xs text-muted-foreground">Resolved</p></CardContent></Card>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <Tabs value={activeTab} onValueChange={v => setParam("tab", v === "events" ? "events" : "")} className="w-full">
         <TabsList className="grid w-full grid-cols-2 max-w-sm">
-          <TabsTrigger value="cases" className="gap-2"><Heart className="h-4 w-4" /> Cases</TabsTrigger>
-          <TabsTrigger value="events" className="gap-2"><Sparkles className="h-4 w-4" /> Life Events {lifeEvents.length > 0 && <Badge variant="outline" className="ml-1">{lifeEvents.length}</Badge>}</TabsTrigger>
+          <TabsTrigger value="cases" className="gap-2"><Heart className="h-4 w-4" /> Cases <Badge variant="outline" className="ml-1">{filtered.length}</Badge></TabsTrigger>
+          <TabsTrigger value="events" className="gap-2"><Sparkles className="h-4 w-4" /> Life Events <Badge variant="outline" className="ml-1">{filteredEvents.length}</Badge></TabsTrigger>
         </TabsList>
 
         <TabsContent value="cases" className="space-y-6 mt-6">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Search cases..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
-              </div>
-              <div className="flex items-center gap-2">
-                {isAdmin && (
-                  <Button variant="outline" size="sm" onClick={() => { setAltarSetting(altarUnitName); setSettingsOpen(true); }}>
-                    <Settings className="h-4 w-4 mr-2" /> Altar Ministry unit
-                  </Button>
-                )}
-                {canCreateRequest && (
-                  <Button data-tour="pc-request" onClick={() => setRequestDialogOpen(true)} className="bg-primary hover:bg-primary/90">
-                    <Plus className="h-4 w-4 mr-2" /> New Request
-                  </Button>
-                )}
-              </div>
-            </div>
-            {canManage && (
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="w-full sm:w-auto">
-                  <Label className="text-xs text-muted-foreground">From</Label>
-                  <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full sm:w-40" />
-                </div>
-                <div className="w-full sm:w-auto">
-                  <Label className="text-xs text-muted-foreground">To</Label>
-                  <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full sm:w-40" />
-                </div>
-                <div className="w-full sm:w-auto">
-                  <Label className="text-xs text-muted-foreground">Status</Label>
-                  <Select value={filterStatus} onValueChange={setFilterStatus}>
-                    <SelectTrigger className="w-full sm:w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="All">All</SelectItem>
-                      {ALL_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button variant="outline" onClick={downloadCSV} disabled={filtered.length === 0}>
-                  <Download className="h-4 w-4 mr-2" /> CSV
+          <PastoralRecordFilters
+            search={search} onSearch={v => setParam("q", v)} searchPlaceholder="Search cases..."
+            actions={<>
+              {canCreateRequest && (
+                <Button data-tour="pc-request" onClick={() => openRequest("care")} className="bg-primary hover:bg-primary/90">
+                  <Plus className="h-4 w-4 mr-2" /> New Request
                 </Button>
-                <PrintReportButton label="Print" buildRows={() => ({
-                  title: "Pastoral Care Report",
-                  headers: ["Subject", "Member", "Type", "Status", "Confidential", "Assigned To", "Created", "Resolution Notes"],
-                  rows: filtered.map(r => [
-                    r.subject,
-                    r.members ? `${r.members.first_name} ${r.members.last_name}` : "",
-                    r.care_type,
-                    r.status,
-                    r.confidential ? "Yes" : "No",
-                    r.assigned_to ? (assigneeMap[r.assigned_to] || "") : "",
-                    r.created_at ? new Date(r.created_at).toLocaleDateString("en-GB") : "",
-                    r.resolution_notes || "",
-                  ]),
-                })} />
-              </div>
-            )}
-          </div>
+              )}
+            </>}
+            showAdvanced={canManage}
+            from={dateFrom} to={dateTo} onFrom={v => setParam("from", v)} onTo={v => setParam("to", v)}
+            stateLabel="Status" state={filterStatus} stateOptions={CASE_STATUS_OPTIONS} onState={v => setParam("status", v)}
+            exports={<>
+              <Button variant="outline" onClick={() => downloadCsv(`pastoral-care-${today()}.csv`, caseHeaders, caseRows(), csvSafeCell)} disabled={filtered.length === 0}>
+                <Download className="h-4 w-4 mr-2" /> CSV
+              </Button>
+              <PrintReportButton label="Print" buildRows={() => ({ title: "Pastoral Care Report", headers: caseHeaders, rows: caseRows() })} />
+            </>}
+          />
 
           {isLoading ? (
             <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+          ) : casesError ? (
+            <Card className="border-0 shadow-sm p-8 text-center text-destructive">Could not load cases: {casesError.message}</Card>
           ) : filtered.length === 0 ? (
             <Card className="border-0 shadow-sm p-12 text-center text-muted-foreground">
               <Heart className="h-10 w-10 mx-auto mb-3 opacity-20" />
@@ -322,34 +292,48 @@ export default function PastoralCare() {
         </TabsContent>
 
         <TabsContent value="events" className="space-y-6 mt-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <h2 className="font-display font-bold text-foreground">Life Events</h2>
-              <Badge variant="outline">{lifeEvents.length}</Badge>
-            </div>
-            {canCreateRequest && (
-              <Button onClick={() => setLifeEventDialogOpen(true)} className="bg-primary hover:bg-primary/90">
-                <Plus className="h-4 w-4 mr-2" /> New Life Event
+          <PastoralRecordFilters
+            search={search} onSearch={v => setParam("q", v)} searchPlaceholder="Search life events..."
+            actions={<>
+              {isAdmin && (
+                <Button variant="outline" size="sm" onClick={() => { setAltarSetting(altarUnitName); setSettingsOpen(true); }}>
+                  <Settings className="h-4 w-4 mr-2" /> Altar Ministry unit
+                </Button>
+              )}
+              {canCreateRequest && (
+                <Button onClick={() => openRequest("lifeEvent")} className="bg-primary hover:bg-primary/90">
+                  <Plus className="h-4 w-4 mr-2" /> New Life Event
+                </Button>
+              )}
+            </>}
+            showAdvanced={canManageEvents}
+            from={dateFrom} to={dateTo} onFrom={v => setParam("from", v)} onTo={v => setParam("to", v)}
+            stateLabel="Stage" state={filterStage} stateOptions={LIFE_EVENT_STAGES} onState={v => setParam("stage", v)}
+            exports={<>
+              <Button variant="outline" onClick={() => downloadCsv(`life-events-${today()}.csv`, eventHeaders, eventRows(), csvSafeCell)} disabled={filteredEvents.length === 0}>
+                <Download className="h-4 w-4 mr-2" /> CSV
               </Button>
-            )}
-          </div>
+              <PrintReportButton label="Print" buildRows={() => ({ title: "Life Events Report", headers: eventHeaders, rows: eventRows() })} />
+            </>}
+          />
 
-          {lifeEvents.length === 0 ? (
+          {eventsLoading ? (
+            <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+          ) : eventsError ? (
+            <Card className="border-0 shadow-sm p-8 text-center text-destructive">Could not load life events: {eventsError.message}</Card>
+          ) : filteredEvents.length === 0 ? (
             <Card className="border-0 shadow-sm p-12 text-center text-muted-foreground">
               <Sparkles className="h-10 w-10 mx-auto mb-3 opacity-20" />
-              <p className="text-lg font-medium">No life events yet</p>
-              <p className="text-sm mt-1">Submit births, dedications, marriages, or bereavements for pastoral coverage.</p>
+              <p className="text-lg font-medium">{lifeEvents.length === 0 ? "No life events yet" : "No life events found"}</p>
+              {lifeEvents.length === 0 && <p className="text-sm mt-1">Submit births, dedications, marriages, or bereavements for pastoral coverage.</p>}
             </Card>
           ) : (
             <div className="space-y-3">
-              {lifeEvents.map(le => {
-                const isRoutedLeader = (le.route_user_ids || []).includes(user?.id);
-                const canOpen = isRoutedLeader || isAltarMember || isAltarLeader || isAdmin
-                  || le.created_by === user?.id || le.assigned_owner_id === user?.id
-                  || (le.assigned_pastor_ids || []).includes(user?.id);
+              {filteredEvents.map(le => {
+                const canOpen = canOpenEvent(le);
+                const open = () => canOpen && setParam("event", le.id);
                 return (
-                  <Card key={le.id} className="border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer" onClick={() => canOpen && setActiveLifeEvent(le)}>
+                  <Card key={le.id} className="border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer" onClick={open}>
                     <CardContent className="p-5">
                       <div className="flex items-start gap-4">
                         <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
@@ -358,7 +342,7 @@ export default function PastoralCare() {
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 mb-1">
                             <h3 className="font-display font-bold text-foreground">
-                              {le.subtype.replace("_", " / ").replace(/\b\w/g, c => c.toUpperCase())}: {le.subject_name}
+                              {lifeEventTitle(le)}
                             </h3>
                             <LifeEventStageBadge stage={le.stage} />
                             {le.pastor_requested && <Badge variant="outline">Pastor requested</Badge>}
@@ -370,7 +354,7 @@ export default function PastoralCare() {
                           </div>
                         </div>
                         {canOpen && (
-                          <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setActiveLifeEvent(le); }}>Open</Button>
+                          <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); open(); }}>Open</Button>
                         )}
                       </div>
                     </CardContent>
@@ -384,27 +368,18 @@ export default function PastoralCare() {
 
 
 
-      {/* New Request Dialog */}
+      {/* One form for both kinds of request */}
       <PastoralCareRequestDialog
-        open={requestDialogOpen}
-        onOpenChange={setRequestDialogOpen}
+        open={requestOpen}
+        onOpenChange={setRequestOpen}
         myMember={myMember}
         canLogForMember={canManage}
+        mode={requestMode}
       />
 
-      {/* New Life Event Dialog */}
-      <PastoralCareRequestDialog
-        open={lifeEventDialogOpen}
-        onOpenChange={setLifeEventDialogOpen}
-        myMember={myMember}
-        mode="lifeEvent"
-      />
-
-
-      {/* Life Event Approval Dialog */}
       <LifeEventApprovalDialog
         open={!!activeLifeEvent}
-        onOpenChange={(v) => !v && setActiveLifeEvent(null)}
+        onOpenChange={(v) => !v && setParam("event", "")}
         request={activeLifeEvent}
         isRoutedLeader={activeLifeEvent ? (activeLifeEvent.route_user_ids || []).includes(user?.id) : false}
       />
@@ -499,7 +474,7 @@ export default function PastoralCare() {
               <Select value={statusUpdate.status} onValueChange={v => setStatusUpdate(f => ({ ...f, status: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {ALL_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  {CARE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

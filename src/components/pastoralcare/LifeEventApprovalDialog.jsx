@@ -14,32 +14,12 @@ import { useTenantQuery } from "@/hooks/useTenantQuery";
 import { useAltarMinistry } from "@/hooks/useAltarMinistry";
 import { toast } from "@/components/ui/use-toast";
 import { logAudit } from "@/lib/audit";
+import { LIFE_EVENT_SUBTYPES, lifeEventStageColor, lifeEventStageLabel, recordMemberName } from "@/lib/pastoral-records";
 
-const SUBTYPE_LABEL = {
-  childbirth: "Childbirth",
-  naming_dedication: "Naming / Dedication",
-  marriage: "Marriage",
-  bereavement: "Bereavement",
-};
-
-const STAGE_LABEL = {
-  awaiting_leader: "Awaiting Leader",
-  awaiting_altar_ministry: "Awaiting Altar Ministry",
-  approved: "Approved",
-  rejected: "Rejected",
-  completed: "Completed",
-};
-
-const STAGE_COLOR = {
-  awaiting_leader: "bg-accent/10 text-accent",
-  awaiting_altar_ministry: "bg-primary/10 text-primary",
-  approved: "bg-chart-3/10 text-chart-3",
-  rejected: "bg-destructive/10 text-destructive",
-  completed: "bg-muted text-muted-foreground",
-};
+const SUBTYPE_LABEL = Object.fromEntries(LIFE_EVENT_SUBTYPES.map(t => [t.value, t.label]));
 
 export function LifeEventStageBadge({ stage }) {
-  return <Badge className={`border-0 ${STAGE_COLOR[stage] || ""}`}>{STAGE_LABEL[stage] || stage}</Badge>;
+  return <Badge className={`border-0 ${lifeEventStageColor(stage)}`}>{lifeEventStageLabel(stage)}</Badge>;
 }
 
 async function notify({ tenantId, recipients, title, message, refId }) {
@@ -201,6 +181,7 @@ export default function LifeEventApprovalDialog({ open, onOpenChange, request, i
           </div>
           <div className="rounded-lg border border-border p-3 space-y-1.5">
             <div className="flex items-center gap-2"><UserIcon className="h-4 w-4 text-muted-foreground" /><span>Involved: <b>{request.subject_name}</b></span></div>
+            {recordMemberName(request) && <p className="text-muted-foreground">Church member: {recordMemberName(request)}</p>}
             {request.event_date && <div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-muted-foreground" /><span>Event date: {new Date(request.event_date).toLocaleDateString("en-GB")}</span></div>}
             {request.notes && <p className="whitespace-pre-wrap text-muted-foreground">{request.notes}</p>}
             <p className="text-xs text-muted-foreground">Submitted {new Date(request.created_at).toLocaleString("en-GB")}</p>

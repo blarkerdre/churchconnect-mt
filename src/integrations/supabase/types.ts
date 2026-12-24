@@ -8816,9 +8816,28 @@ export type Database = {
         Args: { _ignore?: string[]; _new: Json; _old: Json }
         Returns: Json
       }
+      life_event_can_submit_for: {
+        Args: { _member_id: string; _tenant_id: string }
+        Returns: boolean
+      }
       life_event_care_status: {
         Args: { _stage: Database["public"]["Enums"]["life_event_stage"] }
         Returns: Database["public"]["Enums"]["pastoral_care_status"]
+      }
+      life_event_route_for: {
+        Args: { _exclude: string; _member_id: string; _tenant_id: string }
+        Returns: {
+          kind: string
+          label: string
+          user_id: string
+        }[]
+      }
+      life_event_route_options: {
+        Args: { _member_id: string; _tenant_id: string }
+        Returns: {
+          kind: string
+          label: string
+        }[]
       }
       list_child_guardians: {
         Args: { _child_id: string; _tenant_id: string }
@@ -9146,6 +9165,19 @@ export type Database = {
           _tenant_id: string
         }
         Returns: undefined
+      }
+      submit_life_event: {
+        Args: {
+          _event_date: string
+          _member_id: string
+          _notes: string
+          _pastor_requested: boolean
+          _route: string[]
+          _subject_name: string
+          _subtype: Database["public"]["Enums"]["life_event_subtype"]
+          _tenant_id: string
+        }
+        Returns: string
       }
       submit_trivia_attempt: {
         Args: {

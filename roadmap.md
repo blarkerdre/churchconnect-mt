@@ -6,4 +6,11 @@
 - [x] Deliver assignment/reassignment bell alerts from saved changes; preserve email/SMS dispatch.
 - [x] Run tests and check preview: member selection/history and status mapping passed. Real case save/reassignment email/SMS and life-event approval sequence still need owner testing; no live member records changed.
 
-Outside this approved batch: configurable care categories and atomic life-event creation.
+# Cases and life events harmonised
+- [x] Remove the two unused pastoral screens (bulk assign, leader dashboard).
+- [x] One shared set of labels, statuses and filters for cases and life events.
+- [x] Life Events tab: search, stage, dates, CSV, print; totals count both lists.
+- [x] One request form; staff can submit a life event for a member; saved in one step.
+- [x] Member pastoral history shows life-event stage and links to it.
+
+Outside this batch: configurable care categories.
