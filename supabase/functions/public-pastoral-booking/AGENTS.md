@@ -1,0 +1,3 @@
+- Public booking reveals only available pastor names and times; private bookings require a church-bound random challenge secret and verified email plus any supplied phone. Why: typing another person's contact must not reveal or book their appointments.
+- Never create or overwrite member records in this endpoint; match verified email within the church only to link an appointment, and offer registration separately. Why: visitors may book without joining the church.
+- Reserve via `reserve_public_pastoral_appointment`; both signed-in and public bookings use the same pastor lock and slot expansion. Why: different entry points must not double-book a pastor.

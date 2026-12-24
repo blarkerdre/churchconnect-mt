@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTenant } from "@/contexts/TenantContext";
 import { useTenantQuery } from "@/hooks/useTenantQuery";
 import BookAppointmentDialog from "@/components/pastoralcare/BookAppointmentDialog";
+import AppointmentBookingQR from "@/components/pastoralcare/AppointmentBookingQR";
 import PastorAvailabilityDialog from "@/components/pastoralcare/PastorAvailabilityDialog";
 import {
   APPOINTMENT_STATUS_COLORS, DEFAULT_TIME_ZONE, appointmentActions, appointmentModeLabel, formatAppointmentTime, safeMeetingLink,
@@ -25,6 +26,7 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
   const { tenantId, scopeQuery } = useTenantQuery();
   const queryClient = useQueryClient();
   const timeZone = currentTenant?.timezone || DEFAULT_TIME_ZONE;
+  const [qrOpen, setQrOpen] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
   const [availabilityOpen, setAvailabilityOpen] = useState(false);
   const [cancelling, setCancelling] = useState(null);
@@ -43,7 +45,13 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
         : q.gte("starts_at", now).order("starts_at", { ascending: true }).order("id");
       const { data, error } = await q.limit(200);
       if (error) throw error;
-      return data || [];
+      let publicQuery = scopeQuery(supabase.from("pastoral_public_appointments").select("*"));
+      publicQuery = showPast ? publicQuery.lt("starts_at", now).order("starts_at", { ascending: false }).order("id")
+        : publicQuery.gte("starts_at", now).order("starts_at").order("id");
+      const { data: guests, error: guestError } = await publicQuery.limit(200);
+      if (guestError) throw guestError;
+      return [...(data || []), ...(guests || []).map(a => ({ ...a, public_booking: true }))]
+        .sort((a,b) => (showPast ? -1 : 1) * (new Date(a.starts_at) - new Date(b.starts_at)));
     },
   });
 
@@ -68,7 +76,7 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
 
   const cancel = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("cancel_pastoral_appointment", { _appointment_id: cancelling.id, _reason: cancelReason.trim() || null });
+      const { error } = await supabase.rpc(cancelling.public_booking ? "manage_public_pastoral_appointment" : "cancel_pastoral_appointment", { _appointment_id: cancelling.id, _reason: cancelReason.trim() || null, ...(cancelling.public_booking ? { _status: "Cancelled" } : {}) });
       if (error) throw error;
     },
     onSuccess: () => { refresh(); toast({ title: "Appointment cancelled" }); setCancelling(null); },
@@ -77,9 +85,9 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
 
   const update = useMutation({
     mutationFn: async ({ appointment, status, video_link, location }) => {
-      const { error } = await supabase.rpc("update_pastoral_appointment", {
+      const { error } = await supabase.rpc(appointment.public_booking ? "manage_public_pastoral_appointment" : "update_pastoral_appointment", {
         _appointment_id: appointment.id, _status: status,
-        _video_link: video_link ?? appointment.video_link, _location: location ?? appointment.location,
+        ...(appointment.public_booking ? {} : { _video_link: video_link ?? appointment.video_link, _location: location ?? appointment.location }),
       });
       if (error) throw error;
     },
@@ -95,6 +103,7 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
           <Button size="sm" variant={showPast ? "default" : "outline"} aria-pressed={!!showPast} onClick={() => onShowPast(true)}>Past</Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && <Button variant="outline" size="sm" onClick={() => setQrOpen(true)}>Booking QR Code</Button>}
           {(isAdmin || ownTimesOnly) && (
             <Button variant="outline" size="sm" onClick={() => setAvailabilityOpen(true)}>
               <Settings className="h-4 w-4 mr-2" /> {isAdmin ? "Pastors' times" : "My times"}
@@ -140,6 +149,7 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
                         <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {Math.round((new Date(a.ends_at) - new Date(a.starts_at)) / 60000)} min</span>
                         {a.mode === "physical" && a.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {a.location}</span>}
                       </div>
+                      {a.public_booking && !mine && <p className="text-xs text-muted-foreground">QR booking · {a.email}{a.phone ? ` · ${a.phone}` : ""}</p>}
                       {a.reason && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{a.reason}</p>}
                       {a.status === "Cancelled" && a.cancel_reason && <p className="text-xs text-muted-foreground">Cancelled: {a.cancel_reason}</p>}
                       {a.mode === "video" && a.status === "Scheduled" && !link && (
@@ -155,7 +165,7 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
                             <Button size="sm" variant="outline" disabled={update.isPending} onClick={() => update.mutate({ appointment: a, status: "No Show" })}>Did not attend</Button>
                           </>
                         )}
-                        {actions.canManage && a.status === "Scheduled" && (
+                        {actions.canManage && !a.public_booking && a.status === "Scheduled" && (
                           <Button size="sm" variant="outline" onClick={() => { setDetails({ video_link: a.video_link || "", location: a.location || "" }); setEditing(a); }}>
                             {a.mode === "video" ? "Video link" : "Meeting place"}
                           </Button>
@@ -173,6 +183,7 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
         </div>
       )}
 
+      <AppointmentBookingQR open={qrOpen} onOpenChange={setQrOpen} />
       <BookAppointmentDialog open={bookOpen} onOpenChange={setBookOpen} myMember={myMember} canBookForMember={canBookForMember} timeZone={timeZone} />
       {(isAdmin || ownTimesOnly) && <PastorAvailabilityDialog open={availabilityOpen} onOpenChange={setAvailabilityOpen} ownOnly={ownTimesOnly} self={selfPastor} />}
 

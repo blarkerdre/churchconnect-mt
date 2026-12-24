@@ -30,3 +30,12 @@ Outside this batch: configurable care categories.
 - [x] Appointment reminders to pastor and member: day before and about an hour before (bell, email, text).
 
 Real email/text delivery not yet tried (it would message real people).
+
+# Public QR appointment booking
+- [x] Verified email and optional phone booking for members and guests without an app account.
+- [x] Church booking page and downloadable, printable QR code.
+- [x] QR bookings in pastors' lists, cancellations, email/text confirmations and reminders.
+- [x] Offer separate church registration after booking (owner's choice).
+- [x] Check public booking privacy, 139 tests, temporary reservation/cancellation trial and mobile/desktop preview.
+
+Real verification codes, confirmation emails and texts still need the owner's delivery test using contacts they control. Preview verification and saving were mocked to avoid messaging real people; open times and the signed-in QR download were checked live.

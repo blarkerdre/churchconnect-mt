@@ -36,6 +36,7 @@ const ChurchAttendance = lazyRetry(() => import("@/pages/ChurchAttendance"));
 const Settings = lazyRetry(() => import("@/pages/Settings"));
 const ResetPassword = lazyRetry(() => import("@/pages/ResetPassword"));
 const MyProfile = lazyRetry(() => import("@/pages/MyProfile"));
+const PublicPastoralBooking = lazyRetry(() => import("@/pages/PublicPastoralBooking"));
 const PublicRegistration = lazyRetry(() => import("@/pages/PublicRegistration"));
 const PublicWoFBIRegistration = lazyRetry(() => import("@/pages/PublicWoFBIRegistration"));
 const WoFBICheckin = lazyRetry(() => import("@/pages/WoFBICheckin"));
@@ -305,6 +306,7 @@ function AppRoutes() {
 
         {/* Tenant-prefixed public routes */}
         <Route path="/t/:tenantSlug/auth" element={<Auth />} />
+        <Route path="/t/:tenantSlug/book-appointment" element={<PublicPastoralBooking />} />
         <Route path="/t/:tenantSlug/register" element={<PublicRegistration />} />
         <Route path="/t/:tenantSlug/bible-school-register" element={<PublicWoFBIRegistration />} />
         <Route path="/wofbi/checkin/:token" element={<WoFBICheckin />} />
