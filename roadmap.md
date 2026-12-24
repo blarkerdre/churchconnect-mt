@@ -20,4 +20,8 @@ Outside this batch: configurable care categories.
 - [x] Members book video or in-person appointments; pastoral staff can book for a member.
 - [x] Cancel, record outcome, set video link / meeting place; bell alerts.
 
-Not included: email/text confirmations and reminders for appointments.
+- [x] Pastors set their own days and times ("My times").
+- [x] Email and text notices for booked, cancelled and changed appointments.
+- [x] Private Jitsi Meet link created automatically for video bookings.
+
+Not included: reminders before an appointment. Real email/text delivery not yet tried (it would message real people).

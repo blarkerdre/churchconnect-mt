@@ -533,6 +533,13 @@
       "when": 1798127714045,
       "tag": "0075_pastoral_appointments_member_name",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798129457892,
+      "tag": "0076_pastor_own_times_meeting_links_and_notices",
+      "breakpoints": true
     }
   ]
 }

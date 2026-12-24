@@ -47,6 +47,19 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
     },
   });
 
+  // Pastors (the Pastoral Care team, or anyone an admin has listed) set their own times.
+  const { data: canSetOwnTimes = false } = useQuery({
+    queryKey: ["pastor-own-times-allowed", tenantId, user?.id],
+    enabled: !!tenantId && !!user?.id && !isAdmin,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("pastor_can_manage_own_times", { _tenant_id: tenantId });
+      if (error) throw error;
+      return !!data;
+    },
+  });
+  const ownTimesOnly = !isAdmin && canSetOwnTimes;
+  const selfPastor = user ? { user_id: user.id, full_name: [myMember?.first_name, myMember?.last_name].filter(Boolean).join(" ") || "Me" } : null;
+
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["pastoral-appointments"] });
     queryClient.invalidateQueries({ queryKey: ["pastor-open-slots"] });
@@ -82,9 +95,9 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
           <Button size="sm" variant={showPast ? "default" : "outline"} aria-pressed={!!showPast} onClick={() => onShowPast(true)}>Past</Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
+          {(isAdmin || ownTimesOnly) && (
             <Button variant="outline" size="sm" onClick={() => setAvailabilityOpen(true)}>
-              <Settings className="h-4 w-4 mr-2" /> Pastors' times
+              <Settings className="h-4 w-4 mr-2" /> {isAdmin ? "Pastors' times" : "My times"}
             </Button>
           )}
           <Button onClick={() => setBookOpen(true)} className="bg-primary hover:bg-primary/90">
@@ -161,7 +174,7 @@ export default function PastoralAppointments({ showPast, onShowPast, canBookForM
       )}
 
       <BookAppointmentDialog open={bookOpen} onOpenChange={setBookOpen} myMember={myMember} canBookForMember={canBookForMember} timeZone={timeZone} />
-      {isAdmin && <PastorAvailabilityDialog open={availabilityOpen} onOpenChange={setAvailabilityOpen} />}
+      {(isAdmin || ownTimesOnly) && <PastorAvailabilityDialog open={availabilityOpen} onOpenChange={setAvailabilityOpen} ownOnly={ownTimesOnly} self={selfPastor} />}
 
       <Dialog open={!!cancelling} onOpenChange={v => !v && setCancelling(null)}>
         <DialogContent className="max-w-sm">

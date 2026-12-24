@@ -18,11 +18,12 @@ const emptyForm = {
   slot_minutes: "30", modes: ["video", "physical"], location: "", video_link: "",
 };
 
-export default function PastorAvailabilityDialog({ open, onOpenChange }) {
+// ownOnly: a pastor setting their own times (church admins set everyone's).
+export default function PastorAvailabilityDialog({ open, onOpenChange, ownOnly = false, self = null }) {
   const { tenantId, scopeQuery, withTenant } = useTenantQuery();
   const queryClient = useQueryClient();
   const confirmDelete = useConfirmDelete();
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => (ownOnly && self ? { ...emptyForm, pastor_user_id: self.user_id } : emptyForm));
   const [search, setSearch] = useState("");
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -40,7 +41,7 @@ export default function PastorAvailabilityDialog({ open, onOpenChange }) {
 
   const { data: people = [], error: peopleError } = useQuery({
     queryKey: ["pastor-candidates", tenantId, search],
-    enabled: open && !!tenantId,
+    enabled: open && !!tenantId && !ownOnly,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("pastor_candidate_options", { _tenant_id: tenantId, _search: search });
       if (error) throw error;
@@ -49,14 +50,14 @@ export default function PastorAvailabilityDialog({ open, onOpenChange }) {
   });
   const { data: allPeople = [] } = useQuery({
     queryKey: ["pastor-candidates", tenantId, ""],
-    enabled: open && !!tenantId,
+    enabled: open && !!tenantId && !ownOnly,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("pastor_candidate_options", { _tenant_id: tenantId, _search: "" });
       if (error) throw error;
       return data || [];
     },
   });
-  const nameOf = (id) => [...people, ...allPeople].find(p => p.user_id === id)?.full_name || "Pastor";
+  const nameOf = (id) => (self && id === self.user_id && self.full_name) || [...people, ...allPeople].find(p => p.user_id === id)?.full_name || "Pastor";
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["pastor-availability"] });
@@ -81,7 +82,7 @@ export default function PastorAvailabilityDialog({ open, onOpenChange }) {
     },
     onSuccess: () => {
       refresh();
-      toast({ title: "Pastor's times saved" });
+      toast({ title: ownOnly ? "Your times are saved" : "Pastor's times saved" });
       setForm(f => ({ ...f, weekday: "", specific_date: "" }));
     },
     onError: (err) => toast({ title: "Could not save", description: err.message, variant: "destructive" }),
@@ -102,10 +103,13 @@ export default function PastorAvailabilityDialog({ open, onOpenChange }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle className="font-display">Pastors' available times</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="font-display">{ownOnly ? "My available times" : "Pastors' available times"}</DialogTitle></DialogHeader>
         <div className="space-y-5 py-1">
           <div className="space-y-3 rounded-lg border border-border p-3">
             <p className="text-sm font-medium text-foreground">Add times</p>
+            {ownOnly ? (
+              <p className="text-xs text-muted-foreground">Choose the days and times members can book you.</p>
+            ) : (<>
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="avail-search">Find pastor</Label>
@@ -123,7 +127,8 @@ export default function PastorAvailabilityDialog({ open, onOpenChange }) {
               </div>
             </div>
             {peopleError && <p className="text-xs text-destructive">Could not load people: {peopleError.message}</p>}
-            <p className="text-xs text-muted-foreground">Only members who have signed in to the app can be chosen.</p>
+            <p className="text-xs text-muted-foreground">Only members who have signed in to the app can be chosen. Pastors can also set their own times.</p>
+            </>)}
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -186,10 +191,11 @@ export default function PastorAvailabilityDialog({ open, onOpenChange }) {
                     <Input id="avail-location" maxLength={200} placeholder="Pastor's office" value={form.location} onChange={e => set("location", e.target.value)} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="avail-link">Video link</Label>
+                    <Label htmlFor="avail-link">Own video link (optional)</Label>
                     <Input id="avail-link" maxLength={500} placeholder="https://..." value={form.video_link} onChange={e => set("video_link", e.target.value)} />
                   </div>
                 </div>
+                <p className="text-xs text-muted-foreground">Leave the video link empty and a private link is created for each booking.</p>
               </>
             )}
             <Button className="w-full bg-primary" disabled={!!problem || add.isPending} onClick={() => add.mutate()}>
@@ -205,7 +211,7 @@ export default function PastorAvailabilityDialog({ open, onOpenChange }) {
             ) : error ? (
               <p className="text-sm text-destructive">Could not load times: {error.message}</p>
             ) : rules.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No times set yet. Members can't book until a pastor has times.</p>
+              <p className="text-sm text-muted-foreground">{ownOnly ? "You have no times yet, so members can't book you." : "No times set yet. Members can't book until a pastor has times."}</p>
             ) : pastorIds.map(pid => (
               <div key={pid} className="space-y-1.5">
                 <p className="text-sm font-semibold text-foreground">{nameOf(pid)}</p>
@@ -215,7 +221,7 @@ export default function PastorAvailabilityDialog({ open, onOpenChange }) {
                       <p className="text-foreground">{availabilityLabel(r)}</p>
                       {!r.unavailable && (
                         <p className="text-xs text-muted-foreground truncate">
-                          {(r.modes || []).map(appointmentModeLabel).join(" / ")}{r.location ? ` - ${r.location}` : ""}{r.video_link ? " - video link set" : ""}
+                          {(r.modes || []).map(appointmentModeLabel).join(" / ")}{r.location ? ` - ${r.location}` : ""}{(r.modes || []).includes("video") ? (r.video_link ? " - own video link" : " - video link created on booking") : ""}
                         </p>
                       )}
                     </div>

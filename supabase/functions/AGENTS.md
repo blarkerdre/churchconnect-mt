@@ -1,0 +1,1 @@
+- `notify-pastoral-appointment` accepts only the trusted saved-record job (never signed-in callers); its texts carry no links or free text and its emails include a video link only when the app generated it. Why: appointment notices must not become a way to send members links.

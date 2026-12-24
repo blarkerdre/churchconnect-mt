@@ -8537,6 +8537,15 @@ export type Database = {
         Args: { _registration_id: string }
         Returns: Json
       }
+      dispatch_pastoral_appointment_notice: {
+        Args: {
+          _actor: string
+          _appointment_id: string
+          _event: string
+          _tenant_id: string
+        }
+        Returns: undefined
+      }
       dispatch_pastoral_assignment_notice: {
         Args: { _case_id: string; _new: boolean; _tenant_id: string }
         Returns: undefined
@@ -9109,6 +9118,10 @@ export type Database = {
             }
             Returns: undefined
           }
+      pastor_can_manage_own_times: {
+        Args: { _tenant_id: string }
+        Returns: boolean
+      }
       pastor_candidate_options: {
         Args: { _search?: string; _tenant_id: string }
         Returns: {
@@ -9150,6 +9163,10 @@ export type Database = {
           id: string
           last_name: string
         }[]
+      }
+      pastoral_new_meeting_link: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       pastoral_person_name: {
         Args: { _tenant_id: string; _user_id: string }
