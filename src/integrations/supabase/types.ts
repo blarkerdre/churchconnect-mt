@@ -4170,6 +4170,148 @@ export type Database = {
           },
         ]
       }
+      pastor_availability: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          end_time: string
+          id: string
+          location: string | null
+          modes: string[]
+          pastor_user_id: string
+          slot_minutes: number
+          specific_date: string | null
+          start_time: string
+          tenant_id: string
+          unavailable: boolean
+          updated_at: string
+          video_link: string | null
+          weekday: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          end_time?: string
+          id?: string
+          location?: string | null
+          modes?: string[]
+          pastor_user_id: string
+          slot_minutes?: number
+          specific_date?: string | null
+          start_time?: string
+          tenant_id: string
+          unavailable?: boolean
+          updated_at?: string
+          video_link?: string | null
+          weekday?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          end_time?: string
+          id?: string
+          location?: string | null
+          modes?: string[]
+          pastor_user_id?: string
+          slot_minutes?: number
+          specific_date?: string | null
+          start_time?: string
+          tenant_id?: string
+          unavailable?: boolean
+          updated_at?: string
+          video_link?: string | null
+          weekday?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pastor_availability_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pastoral_appointments: {
+        Row: {
+          booked_by: string | null
+          cancel_reason: string | null
+          cancelled_by: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          location: string | null
+          member_id: string
+          member_name: string
+          mode: string
+          pastor_name: string
+          pastor_user_id: string
+          reason: string | null
+          starts_at: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          video_link: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booked_by?: string | null
+          cancel_reason?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          location?: string | null
+          member_id: string
+          member_name?: string
+          mode: string
+          pastor_name?: string
+          pastor_user_id: string
+          reason?: string | null
+          starts_at: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          video_link?: string | null
+        }
+        Update: {
+          booked_by?: string | null
+          cancel_reason?: string | null
+          cancelled_by?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          location?: string | null
+          member_id?: string
+          member_name?: string
+          mode?: string
+          pastor_name?: string
+          pastor_user_id?: string
+          reason?: string | null
+          starts_at?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          video_link?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pastoral_appointments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pastoral_appointments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pastoral_care: {
         Row: {
           assigned_to: string | null
@@ -8257,6 +8399,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      book_pastoral_appointment: {
+        Args: {
+          _member_id?: string
+          _mode: string
+          _pastor_user_id: string
+          _reason?: string
+          _starts_at: string
+          _tenant_id: string
+        }
+        Returns: string
+      }
       call_cycle_start: { Args: { _tenant_id: string }; Returns: string }
       call_minute_price_for_tenant: {
         Args: { _tenant_id: string }
@@ -8278,6 +8431,10 @@ export type Database = {
       }
       cancel_call_bank_topup: {
         Args: { _topup_id: string }
+        Returns: undefined
+      }
+      cancel_pastoral_appointment: {
+        Args: { _appointment_id: string; _reason?: string }
         Returns: undefined
       }
       cancel_sms_bank_topup: { Args: { _topup_id: string }; Returns: undefined }
@@ -8952,6 +9109,40 @@ export type Database = {
             }
             Returns: undefined
           }
+      pastor_candidate_options: {
+        Args: { _search?: string; _tenant_id: string }
+        Returns: {
+          full_name: string
+          user_id: string
+        }[]
+      }
+      pastor_open_slots: {
+        Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: {
+          ends_at: string
+          location: string
+          modes: string[]
+          pastor_name: string
+          pastor_user_id: string
+          slot_date: string
+          slot_time: string
+          starts_at: string
+        }[]
+      }
+      pastor_slots_internal: {
+        Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: {
+          ends_at: string
+          location: string
+          modes: string[]
+          pastor_user_id: string
+          slot_date: string
+          slot_time: string
+          starts_at: string
+          video_link: string
+        }[]
+      }
+      pastoral_link_ok: { Args: { _value: string }; Returns: boolean }
       pastoral_member_options: {
         Args: { _search?: string; _tenant_id: string }
         Returns: {
@@ -8960,6 +9151,11 @@ export type Database = {
           last_name: string
         }[]
       }
+      pastoral_person_name: {
+        Args: { _tenant_id: string; _user_id: string }
+        Returns: string
+      }
+      pastoral_tz: { Args: { _tenant_id: string }; Returns: string }
       person_in_tenant: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
@@ -9285,6 +9481,15 @@ export type Database = {
             }
             Returns: undefined
           }
+      update_pastoral_appointment: {
+        Args: {
+          _appointment_id: string
+          _location?: string
+          _status: string
+          _video_link?: string
+        }
+        Returns: undefined
+      }
       upsert_own_member_profile: {
         Args: {
           p_address?: string

@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Heart, Lock, User, CalendarDays, Plus, Loader2, UserCheck, Download, Sparkles, Settings } from "lucide-react";
+import { Heart, Lock, User, CalendarDays, CalendarClock, Plus, Loader2, UserCheck, Download, Sparkles, Settings } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/use-toast";
@@ -23,6 +23,7 @@ import PrintReportButton from "@/components/PrintReportButton";
 import LifeEventApprovalDialog, { LifeEventStageBadge } from "@/components/pastoralcare/LifeEventApprovalDialog";
 import PastoralCareRequestDialog from "@/components/pastoralcare/PastoralCareRequestDialog";
 import PastoralRecordFilters from "@/components/pastoralcare/PastoralRecordFilters";
+import PastoralAppointments from "@/components/pastoralcare/PastoralAppointments";
 import ModuleTour from "@/components/tour/ModuleTour";
 import {
   CARE_STATUSES, CARE_STATUS_COLORS as statusColors, LIFE_EVENT_STAGES, careStatusCounts, downloadCsv,
@@ -52,7 +53,7 @@ export default function PastoralCare() {
     if (value && value !== "All") next.set(key, value); else next.delete(key);
     return next;
   }, { replace: true });
-  const activeTab = params.get("tab") === "events" ? "events" : "cases";
+  const activeTab = ["events", "appointments"].includes(params.get("tab")) ? params.get("tab") : "cases";
   const search = params.get("q") || "";
   const dateFrom = params.get("from") || "";
   const dateTo = params.get("to") || "";
@@ -220,10 +221,11 @@ export default function PastoralCare() {
         <Card className="border-0 shadow-sm"><CardContent className="p-4 text-center"><p className="text-2xl font-display font-bold text-chart-3">{counts.Resolved}</p><p className="text-xs text-muted-foreground">Resolved</p></CardContent></Card>
       </div>
 
-      <Tabs value={activeTab} onValueChange={v => setParam("tab", v === "events" ? "events" : "")} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-sm">
-          <TabsTrigger value="cases" className="gap-2"><Heart className="h-4 w-4" /> Cases <Badge variant="outline" className="ml-1">{filtered.length}</Badge></TabsTrigger>
-          <TabsTrigger value="events" className="gap-2"><Sparkles className="h-4 w-4" /> Life Events <Badge variant="outline" className="ml-1">{filteredEvents.length}</Badge></TabsTrigger>
+      <Tabs value={activeTab} onValueChange={v => setParam("tab", v === "cases" ? "" : v)} className="w-full">
+        <TabsList className="grid w-full grid-cols-3 max-w-xl h-auto">
+          <TabsTrigger value="cases" className="gap-1.5 px-1.5 text-xs sm:text-sm"><Heart className="h-4 w-4 hidden sm:block" /> Cases <Badge variant="outline" className="px-1.5">{filtered.length}</Badge></TabsTrigger>
+          <TabsTrigger value="events" className="gap-1.5 px-1.5 text-xs sm:text-sm"><Sparkles className="h-4 w-4 hidden sm:block" /> Life Events <Badge variant="outline" className="px-1.5">{filteredEvents.length}</Badge></TabsTrigger>
+          <TabsTrigger value="appointments" className="gap-1.5 px-1.5 text-xs sm:text-sm"><CalendarClock className="h-4 w-4 hidden sm:block" /> Appointments</TabsTrigger>
         </TabsList>
 
         <TabsContent value="cases" className="space-y-6 mt-6">
@@ -363,6 +365,10 @@ export default function PastoralCare() {
               })}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="appointments" className="mt-6">
+          <PastoralAppointments showPast={params.get("show") === "past"} onShowPast={v => setParam("show", v ? "past" : "")} canBookForMember={canManage} />
         </TabsContent>
       </Tabs>
 

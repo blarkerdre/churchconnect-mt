@@ -14,3 +14,10 @@
 - [x] Member pastoral history shows life-event stage and links to it.
 
 Outside this batch: configurable care categories.
+
+# Pastor appointments
+- [x] Admins set pastors' available times (weekly, one-off dates, days off).
+- [x] Members book video or in-person appointments; pastoral staff can book for a member.
+- [x] Cancel, record outcome, set video link / meeting place; bell alerts.
+
+Not included: email/text confirmations and reminders for appointments.

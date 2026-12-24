@@ -519,6 +519,20 @@
       "when": 1798125108480,
       "tag": "0073_life_event_single_step_submission",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798127671169,
+      "tag": "0074_pastoral_appointments",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798127714045,
+      "tag": "0075_pastoral_appointments_member_name",
+      "breakpoints": true
     }
   ]
 }
