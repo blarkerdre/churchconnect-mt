@@ -40,7 +40,7 @@ function fmtDuration(mins) {
   return `${m}m`;
 }
 
-function PendingSelfEnrolments({ tenantId }) {
+function PendingSelfEnrolments({ tenantId, canApprove = false }) {
   const qc = useQueryClient();
   const { data: rows = [], refetch } = useQuery({
     queryKey: ["teen-self-enrolments", tenantId],
@@ -95,7 +95,9 @@ function PendingSelfEnrolments({ tenantId }) {
                 Requested {format(new Date(r.requested_at), "HH:mm")} · expires {format(new Date(r.expires_at), "HH:mm")}
               </p>
             </div>
-            <Button size="sm" onClick={() => act.mutate({ id: r.id, approve: true })} disabled={act.isPending}>Approve</Button>
+            {canApprove
+              ? <Button size="sm" onClick={() => act.mutate({ id: r.id, approve: true })} disabled={act.isPending}>Approve</Button>
+              : <span className="text-[11px] text-muted-foreground">A leader must approve</span>}
             <Button size="sm" variant="outline" onClick={() => act.mutate({ id: r.id, approve: false })} disabled={act.isPending}>Reject</Button>
           </div>
         ))}
@@ -989,7 +991,7 @@ export default function TeensAttendance({ embedded = false }) {
         </CardContent></Card>
       )}
 
-      {canWrite && <PendingSelfEnrolments tenantId={tenantId} />}
+      {canWrite && <PendingSelfEnrolments tenantId={tenantId} canApprove={canManage} />}
 
       <div className="space-y-3">
         {canWrite && sessions.length === 0 && (

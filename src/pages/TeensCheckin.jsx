@@ -39,7 +39,8 @@ const ERROR_MESSAGES = {
   bad_pin: "That PIN doesn't match. Try again.",
   rate_limited: "Too many requests. Try again later.",
   expired: "This request expired. Please start again.",
-  not_approved: "A worker hasn't approved you yet.",
+  not_approved: "A leader hasn't approved you yet.",
+  forbidden: "This request can only be finished on the phone that started it. Please start again.",
   invalid_pin: "PIN must be 4-6 digits.",
 };
 
@@ -84,6 +85,8 @@ export default function TeensCheckin() {
   // self-enrolment
   const [selfTeen, setSelfTeen] = useState(null); // { id, first_name, last_name, has_self_pin }
   const [enrolmentId, setEnrolmentId] = useState(null);
+  // Secret kept on this device so only it can set the PIN once a leader approves.
+  const [enrolClaim, setEnrolClaim] = useState(null);
   const [enrolStatus, setEnrolStatus] = useState(null); // pending / approved / rejected / expired / used
   const [newPin, setNewPin] = useState("");
   const [newPin2, setNewPin2] = useState("");
@@ -191,6 +194,7 @@ export default function TeensCheckin() {
     if (!data?.ok) { setError(data?.error || "unknown"); return; }
     setSelfTeen(teen);
     setEnrolmentId(data.enrolment_id);
+    setEnrolClaim(data.claim || null);
     setEnrolStatus("pending");
     setMode("self-wait");
   };
@@ -204,6 +208,7 @@ export default function TeensCheckin() {
     const { data, error: rpcErr } = await supabase.rpc("teen_self_set_pin", {
       _enrolment_id: enrolmentId,
       _pin: newPin,
+      _claim: enrolClaim,
     });
     if (rpcErr || !data?.ok) {
       setBusy(false);
@@ -216,7 +221,7 @@ export default function TeensCheckin() {
   };
 
   const resetSelfFlow = () => {
-    setSelfTeen(null); setEnrolmentId(null); setEnrolStatus(null);
+    setSelfTeen(null); setEnrolmentId(null); setEnrolClaim(null); setEnrolStatus(null);
     setNewPin(""); setNewPin2(""); setPin("");
   };
 
@@ -526,9 +531,9 @@ export default function TeensCheckin() {
               ) : (
                 <>
                   <Loader2 className="h-12 w-12 mx-auto text-primary animate-spin" />
-                  <p className="text-sm font-semibold">Ask a Teens Church worker</p>
+                  <p className="text-sm font-semibold">Ask a Teens Church leader</p>
                   <p className="text-xs text-muted-foreground">
-                    Show this screen to a worker. They'll tap <span className="font-medium">Approve</span> on their device.
+                    Show this screen to a leader. They'll tap <span className="font-medium">Approve</span> on their device.
                   </p>
                   <p className="text-sm">{selfTeen.first_name} {selfTeen.last_name}</p>
                   <Button variant="ghost" size="sm" className="w-full" onClick={() => { resetSelfFlow(); setMode("self-pick"); }}>Cancel</Button>

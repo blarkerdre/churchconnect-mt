@@ -4592,6 +4592,33 @@ export type Database = {
           },
         ]
       }
+      pending_tenant_owners: {
+        Row: {
+          created_at: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_tenant_owners_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pickup_locations: {
         Row: {
           address: string
@@ -4811,6 +4838,7 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          claim_hash: string | null
           created_at: string
           expires_at: string
           failed_attempts: number
@@ -4826,6 +4854,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          claim_hash?: string | null
           created_at?: string
           expires_at?: string
           failed_attempts?: number
@@ -4840,6 +4869,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          claim_hash?: string | null
           created_at?: string
           expires_at?: string
           failed_attempts?: number
@@ -5835,6 +5865,7 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          claim_hash: string | null
           created_at: string
           expires_at: string
           failed_attempts: number
@@ -5850,6 +5881,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          claim_hash?: string | null
           created_at?: string
           expires_at?: string
           failed_attempts?: number
@@ -5864,6 +5896,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          claim_hash?: string | null
           created_at?: string
           expires_at?: string
           failed_attempts?: number
@@ -8724,6 +8757,7 @@ export type Database = {
         }
       }
       child_is_archived: { Args: { _child_id: string }; Returns: boolean }
+      child_is_current: { Args: { _child_id: string }; Returns: boolean }
       claim_member: { Args: { _token: string }; Returns: Json }
       clone_exam_subjects_to_session: {
         Args: {
@@ -8781,6 +8815,10 @@ export type Database = {
           _status?: string
           _tenant: string
         }
+        Returns: undefined
+      }
+      dispatch_new_tenant_notice: {
+        Args: { _tenant: string }
         Returns: undefined
       }
       dispatch_pastoral_appointment_notice: {
@@ -9345,6 +9383,8 @@ export type Database = {
         Returns: boolean
       }
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_course: { Args: { _course_id: string }; Returns: boolean }
+      my_wsf_centre: { Args: { _centre_id: string }; Returns: boolean }
       next_invoice_number: {
         Args: { _doc_type: string; _tenant_id: string }
         Returns: string
@@ -9461,7 +9501,7 @@ export type Database = {
         Returns: Json
       }
       preteen_self_set_pin: {
-        Args: { _enrolment_id: string; _pin: string }
+        Args: { _claim?: string; _enrolment_id: string; _pin: string }
         Returns: Json
       }
       public_pastoral_slots: {
@@ -9724,7 +9764,7 @@ export type Database = {
         Returns: Json
       }
       teen_self_set_pin: {
-        Args: { _enrolment_id: string; _pin: string }
+        Args: { _claim?: string; _enrolment_id: string; _pin: string }
         Returns: Json
       }
       tenant_is_suspended: { Args: { _tenant_id: string }; Returns: boolean }

@@ -134,6 +134,7 @@ export default function WoFBIAttendanceTab() {
   const [rosterExportOpen, setRosterExportOpen] = useState(false);
   const [timeOutConfirm, setTimeOutConfirm] = useState(null);
   const [pendingRosterEdit, setPendingRosterEdit] = useState(null); // { payload, description }
+  const [confirmSaveEdit, setConfirmSaveEdit] = useState(false); // password gate for the edit dialog
 
   const [rosterExportScope, setRosterExportScope] = useState("summary"); // "summary" | session id
   const [rosterExporting, setRosterExporting] = useState(false);
@@ -1400,6 +1401,17 @@ export default function WoFBIAttendanceTab() {
         }}
       />
 
+      {/* Password gate for the edit dialog (the server also requires a recent password) */}
+      <PasswordConfirmDialog
+        open={confirmSaveEdit}
+        onOpenChange={setConfirmSaveEdit}
+        title="Confirm attendance change"
+        description="Re-enter your password to save this attendance change."
+        confirmLabel="Save change"
+        isPending={saveEdit.isPending}
+        onConfirm={() => saveEdit.mutate()}
+      />
+
 
       {/* Edit record dialog */}
 
@@ -1469,7 +1481,7 @@ export default function WoFBIAttendanceTab() {
           )}
           <DialogFooter className="shrink-0 border-t bg-background px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] gap-2">
             <Button variant="ghost" onClick={() => setEditRecord(null)}>Cancel</Button>
-            <Button onClick={() => saveEdit.mutate()} disabled={saveEdit.isPending}>
+            <Button onClick={() => setConfirmSaveEdit(true)} disabled={saveEdit.isPending}>
               {saveEdit.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
               Save
             </Button>

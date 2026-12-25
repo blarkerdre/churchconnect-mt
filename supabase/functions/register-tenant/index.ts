@@ -1,5 +1,46 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendLoggedTemplateEmail } from "../_shared/managed-email.ts";
+import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+// Tells platform admins about a new church, only once its owner has proven their email.
+async function notifyPlatformAdmins(admin: any, tenantId: string) {
+  const { data: tenant } = await admin.from("tenants").select("id, name, slug, created_at").eq("id", tenantId).maybeSingle();
+  if (!tenant) return false;
+  const { data: owner } = await admin.from("tenant_memberships").select("user_id").eq("tenant_id", tenantId).eq("role", "owner").limit(1).maybeSingle();
+  if (!owner?.user_id) return false;
+  const { data: ownerUser } = await admin.auth.admin.getUserById(owner.user_id);
+  if (!ownerUser?.user?.email_confirmed_at) return false;
+  const { data: ownerProfile } = await admin.from("profiles").select("full_name, email").eq("user_id", owner.user_id).maybeSingle();
+  const ownerEmail = ownerUser.user.email || ownerProfile?.email || "";
+  const { data: superAdminRoles } = await admin.from("user_roles").select("user_id").eq("role", "super_admin").is("tenant_id", null);
+  const ids = (superAdminRoles || []).map((r: any) => r.user_id).filter((uid: string) => uid !== owner.user_id);
+  if (ids.length === 0) return true;
+  const { data: adminProfiles } = await admin.from("profiles").select("email").in("user_id", ids);
+  for (const profile of adminProfiles || []) {
+    if (!profile.email) continue;
+    try {
+      await sendLoggedTemplateEmail({
+        supabase: admin,
+        templateName: "new-tenant-notification",
+        to: profile.email,
+        idempotencyKey: `new-tenant-notify-${tenant.id}-${profile.email}`,
+        tenantId: tenant.id,
+        templateData: {
+          churchName: tenant.name,
+          slug: tenant.slug,
+          adminName: ownerProfile?.full_name || ownerEmail,
+          adminEmail: ownerEmail,
+          createdAt: tenant.created_at || new Date().toISOString(),
+        },
+      });
+    } catch (e) {
+      console.error("Failed to notify super admin:", (e as Error).message);
+    }
+  }
+  return true;
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,6 +58,24 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const admin = createClient(supabaseUrl, serviceKey);
 
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return new Response(JSON.stringify({ error: "Invalid request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // Trusted follow-up job, sent by the database once the new owner confirms their email.
+    if ((body as any).task === "owner_confirmed") {
+      if (!(await isAuthorizedScheduler(req, admin))) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const tenantId = String((body as any).tenant_id || "");
+      if (!UUID_RE.test(tenantId)) {
+        return new Response(JSON.stringify({ error: "Invalid church" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const notified = await notifyPlatformAdmins(admin, tenantId);
+      return new Response(JSON.stringify({ success: true, notified }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const {
       church_name,
       slug,
@@ -26,7 +85,7 @@ Deno.serve(async (req) => {
       timezone,
       logo_url,
       features,
-    } = await req.json();
+    } = body as any;
 
     // Validate required fields
     if (!church_name || !slug || !admin_email || !admin_password) {
@@ -183,19 +242,21 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 4. Create tenant membership (owner)
-    await admin.from("tenant_memberships").insert({
+    // 4. The owner role is granted by the database only once this email address is
+    // confirmed (handle_user_email_confirmed), so an unproven address holds no powers.
+    const { error: pendingErr } = await admin.from("pending_tenant_owners").insert({
       tenant_id: tenant.id,
       user_id: userId,
-      role: "owner",
     });
-
-    // 5. Create user_roles entry (tenant-scoped admin only - never platform super_admin)
-    await admin.from("user_roles").insert({
-      user_id: userId,
-      role: "admin",
-      tenant_id: tenant.id,
-    });
+    if (pendingErr) {
+      console.error("register-tenant: pending owner insert failed:", pendingErr.message);
+      await admin.from("tenants").delete().eq("id", tenant.id);
+      await admin.auth.admin.deleteUser(userId);
+      return new Response(
+        JSON.stringify({ error: "An unexpected error occurred" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // 6. Update profile (created by handle_new_user trigger) with tenant_id
     await admin.from("profiles").update({
@@ -242,52 +303,8 @@ Deno.serve(async (req) => {
       console.error("Failed to send welcome email:", e);
     }
 
-    // 9. Notify platform super admins about the new tenant
-    try {
-      const { data: superAdminRoles } = await admin
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "super_admin")
-        .is("tenant_id", null);
-
-      if (superAdminRoles && superAdminRoles.length > 0) {
-        const superAdminUserIds = superAdminRoles
-          .map((r: any) => r.user_id)
-          .filter((uid: string) => uid !== userId);
-
-        if (superAdminUserIds.length > 0) {
-          const { data: adminProfiles } = await admin
-            .from("profiles")
-            .select("email")
-            .in("user_id", superAdminUserIds);
-
-          const createdAt = new Date().toISOString();
-          for (const profile of adminProfiles || []) {
-            if (!profile.email) continue;
-            try {
-              await sendLoggedTemplateEmail({
-                supabase: admin,
-                templateName: "new-tenant-notification",
-                to: profile.email,
-                idempotencyKey: `new-tenant-notify-${tenant.id}-${profile.email}`,
-                tenantId: tenant.id,
-                templateData: {
-                  churchName: church_name,
-                  slug,
-                  adminName: admin_full_name || admin_email,
-                  adminEmail: admin_email,
-                  createdAt,
-                },
-              });
-            } catch (e) {
-              console.error("Failed to notify super admin:", e);
-            }
-          }
-        }
-      }
-    } catch (e) {
-      console.error("Failed to query super admins for notification:", e);
-    }
+    // 9. Platform admins are told about the new church after the owner confirms
+    // their email (the "owner_confirmed" job above), not on an unproven request.
 
     return new Response(
       JSON.stringify({
