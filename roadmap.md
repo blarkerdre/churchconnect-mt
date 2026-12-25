@@ -1,3 +1,7 @@
+# Broadcast On-Screen Alert management
+- [x] Add draft and saved previews, edit, activate/deactivate and password-confirmed delete.
+- [x] Check access policy and delete trigger, 166 tests, desktop/mobile preview, mocked editing/activation and password-prompt cancellation; no real alerts broadcast or deleted.
+
 # Pastoral Care fixes
 - [x] Add local pre-send previews to Direct Send, Bulk Members and Announcements; draft preservation and mobile layout checked without sends; all 161 tests pass.
 - [x] Remove the two obsolete, unreferenced case screens.

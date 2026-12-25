@@ -1,0 +1,2 @@
+DROP POLICY "Super admins read all alerts" ON public.platform_alerts;
+ALTER POLICY "Users see active alerts for their tenants" ON public.platform_alerts USING ((select public.has_role((select auth.uid()), 'super_admin'::public.app_role)) OR (active = true AND (expires_at IS NULL OR expires_at > now()) AND (tenant_id IS NULL OR tenant_id IN (SELECT tm.tenant_id FROM public.tenant_memberships tm WHERE tm.user_id = (select auth.uid())))));

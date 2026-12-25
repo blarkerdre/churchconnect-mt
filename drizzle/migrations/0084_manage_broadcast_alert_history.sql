@@ -1,0 +1,2 @@
+CREATE POLICY "Super admins read all alerts" ON public.platform_alerts FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'super_admin'::public.app_role));
+CREATE TRIGGER platform_alerts_require_password_delete BEFORE DELETE ON public.platform_alerts FOR EACH ROW EXECUTE FUNCTION public.require_recent_password_for_delete();
