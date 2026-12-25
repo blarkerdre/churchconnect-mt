@@ -1,4 +1,5 @@
 # Pastoral Care fixes
+- [x] Add local pre-send previews to Direct Send, Bulk Members and Announcements; draft preservation and mobile layout checked without sends; all 161 tests pass.
 - [x] Remove the two obsolete, unreferenced case screens.
 - [x] Let pastoral staff record care for a church member; protect member links.
 - [x] Show tenant-scoped pastoral history from Members for pastoral staff/admins.

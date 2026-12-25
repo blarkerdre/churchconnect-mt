@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Loader2 } from "lucide-react";
+import MessagePreview from "./MessagePreview";
 
 const ALL_AUDIENCES = [
   "All Members", "Ushering", "Choir", "Media", "Children's Ministry", "Protocol",
@@ -48,12 +49,12 @@ export default function AnnouncementForm({ open, onOpenChange, announcement, onS
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
         <TenantDialogHeader>{announcement ? "Edit Announcement" : "New Announcement"}</TenantDialogHeader>
         <div className="space-y-4 py-2">
           <div className="space-y-1.5">
             <Label>Title *</Label>
-            <Input value={form.title} onChange={e => set("title", e.target.value)} placeholder="e.g. Sunday Service Reminder" />
+            <Input aria-label="Title" value={form.title} onChange={e => set("title", e.target.value)} placeholder="e.g. Sunday Service Reminder" />
           </div>
           <div className="space-y-1.5">
             <Label>Audience *</Label>
@@ -73,7 +74,7 @@ export default function AnnouncementForm({ open, onOpenChange, announcement, onS
           </div>
           <div className="space-y-1.5">
             <Label>Message *</Label>
-            <Textarea value={form.body} onChange={e => set("body", e.target.value)} rows={5} placeholder="Write your announcement here..." />
+            <Textarea aria-label="Message" value={form.body} onChange={e => set("body", e.target.value)} rows={5} placeholder="Write your announcement here..." />
           </div>
           <div className="flex items-center justify-between p-3 rounded-xl bg-muted border border-border">
             <div>
@@ -85,6 +86,7 @@ export default function AnnouncementForm({ open, onOpenChange, announcement, onS
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <MessagePreview channel="announcement" subject={form.title} message={form.body} audience={form.audience} disabled={saving} />
           <Button onClick={handleSave} disabled={saving || !form.title || !form.body} className="bg-primary hover:bg-primary/90">
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {announcement ? "Update" : "Post"}

@@ -19,6 +19,7 @@ import SmsPictureAttach, { uploadSmsPicture } from "@/components/sms/SmsPictureA
 import { MMS_UNITS } from "@/lib/sms-coverage";
 import InvalidRecipientsPreview from "@/components/sms/InvalidRecipientsPreview";
 import AudienceFilter from "./AudienceFilter";
+import MessagePreview from "./MessagePreview";
 
 export default function BulkMembersPanel({ churchName, senderName }) {
   const smsOn = useTenantFeatureEnabled("/sms");
@@ -165,9 +166,9 @@ export default function BulkMembersPanel({ churchName, senderName }) {
       </div>
 
       {(channel === "email" || channel === "in_app") && (
-        <Input placeholder={channel === "email" ? "Subject" : "Title"} value={subject} onChange={e => setSubject(e.target.value)} maxLength={200} />
+        <Input aria-label={channel === "email" ? "Subject" : "Title"} placeholder={channel === "email" ? "Subject" : "Title"} value={subject} onChange={e => setSubject(e.target.value)} maxLength={200} />
       )}
-      <Textarea rows={5} placeholder="Message..." value={message} onChange={e => setMessage(e.target.value)} maxLength={channel === "sms" || channel === "whatsapp" ? 1600 : 4000} />
+      <Textarea aria-label="Message" rows={5} placeholder="Message..." value={message} onChange={e => setMessage(e.target.value)} maxLength={channel === "sms" || channel === "whatsapp" ? 1600 : 4000} />
       {channel === "sms" && <SmsPictureAttach picture={picture} onChange={setPicture} recipientCount={targetCount} />}
       {channel === "sms" && <SmsCharCounter text={message} />}
       {channel === "sms" && <SmsAvailability check={smsCheck} />}
@@ -179,6 +180,8 @@ export default function BulkMembersPanel({ churchName, senderName }) {
 
       {(channel === "sms" || channel === "whatsapp") && <InvalidRecipientsPreview invalidRecipients={phoneInvalid} />}
 
+      <MessagePreview channel={channel} subject={subject} message={message} picture={picture} disabled={sending}
+        recipientCount={targetCount} audience="Members matching your selected audience filters" />
       <Button onClick={handleSend} disabled={sending || targetCount === 0 || (channel === "sms" && smsCheck.blocked)} className="w-full">
         {sending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
         Send to {targetCount} {targetCount === 1 ? "recipient" : "recipients"}
