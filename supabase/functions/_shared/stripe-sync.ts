@@ -3,6 +3,8 @@
 // so each route behaves the same and a payment is only ever recorded once.
 import type Stripe from "npm:stripe@18.5.0";
 import { sendLoggedTemplateEmail } from "./managed-email.ts";
+import { refundedFraction } from "./topup-refund.ts";
+export { refundedFraction };
 
 const log = (step: string, d?: unknown) => console.log(`[stripe-sync] ${step}${d ? " - " + JSON.stringify(d) : ""}`);
 
@@ -124,4 +126,42 @@ export async function syncTenantFromStripe(db: any, stripe: Stripe, tenantId: st
   }
   if (current && ["past_due", "unpaid"].includes(current.status)) await markPastDue(db, tenantId);
   return { linked: current?.id || null, recorded };
+}
+
+const topupKind = (type?: string | null) => type === "sms_topup" ? "sms" : type === "call_topup" ? "call" : null;
+
+async function reverseTopup(db: any, sessionId: string, kind: string, fraction: number): Promise<number> {
+  if (fraction <= 0) return 0;
+  const { data, error } = await db.rpc("reverse_topup_for_refund", { _session_id: sessionId, _kind: kind, _fraction: fraction });
+  if (error) throw new Error(error.message);
+  if (Number(data || 0) > 0) log("top-up reversed", { sessionId, kind, units: data });
+  return Number(data || 0);
+}
+
+// Webhook path: a refund or dispute names the payment; find its top-up and take the units back.
+export async function reverseTopupForPayment(db: any, stripe: Stripe, paymentIntentId: string | null | undefined, fraction: number): Promise<number> {
+  if (!paymentIntentId || fraction <= 0) return 0;
+  const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentIntentId, limit: 1 });
+  const s = sessions.data[0];
+  const kind = topupKind(s?.metadata?.type);
+  if (!s || !kind) return 0;
+  return await reverseTopup(db, s.id, kind, fraction);
+}
+
+// Catch-up path: re-check recent paid card top-ups in case the refund notice never arrived.
+export async function reverseRefundedTopups(db: any, stripe: Stripe): Promise<number> {
+  const since = new Date(Date.now() - 120 * 86400000).toISOString();
+  let reversed = 0;
+  for (const [table, kind] of [["sms_topups", "sms"], ["call_minute_topups", "call"]] as const) {
+    const { data: rows } = await db.from(table).select("stripe_session_id")
+      .eq("status", "paid").not("stripe_session_id", "is", null).gte("paid_at", since).limit(500);
+    for (const r of rows || []) {
+      try {
+        const s = await stripe.checkout.sessions.retrieve(r.stripe_session_id, { expand: ["payment_intent.latest_charge"] });
+        const charge = (s.payment_intent as any)?.latest_charge;
+        if (charge && typeof charge === "object") reversed += await reverseTopup(db, s.id, kind, refundedFraction(charge));
+      } catch (e) { console.error("[stripe-sync] refund check failed", table, (e as Error).message); }
+    }
+  }
+  return reversed;
 }

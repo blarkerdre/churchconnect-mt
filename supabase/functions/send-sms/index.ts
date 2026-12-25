@@ -337,7 +337,7 @@ Deno.serve(async (req) => {
       if (smsProvider !== "twilio") {
         return new Response(JSON.stringify({ error: "Pictures can only be sent with the Twilio text provider." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      const { data: signed, error: signErr } = await serviceClient.storage.from("sms-media").createSignedUrl(mp, 60 * 60 * 24 * 3);
+      const { data: signed, error: signErr } = await serviceClient.storage.from("sms-media").createSignedUrl(mp, 60 * 60); // the carrier fetches the picture when the text is sent
       if (signErr || !signed?.signedUrl) {
         return new Response(JSON.stringify({ error: "Picture not found. Please attach it again." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }

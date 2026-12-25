@@ -107,7 +107,8 @@ Deno.serve(async (req) => {
     const { data: newUser, error: userError } = await admin.auth.admin.createUser({
       email: admin_email,
       password: admin_password,
-      email_confirm: true,
+      // The owner must prove the mailbox is theirs before the first sign-in.
+      email_confirm: false,
       user_metadata: { full_name: admin_full_name || admin_email },
     });
 
@@ -214,6 +215,15 @@ Deno.serve(async (req) => {
 
     // 8. Send welcome email to the new tenant admin
     const loginUrl = `https://app.churchmanagementsuite.org/t/${slug}/auth`;
+    // Confirmation link for the new account (same email normal sign-ups receive).
+    try {
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+      const pub = createClient(supabaseUrl, anonKey, { auth: { persistSession: false } });
+      const { error: confirmErr } = await pub.auth.resend({ type: "signup", email: admin_email, options: { emailRedirectTo: loginUrl } });
+      if (confirmErr) console.error("register-tenant: confirmation email failed:", confirmErr.message);
+    } catch (e) {
+      console.error("register-tenant: confirmation email failed:", (e as Error).message);
+    }
     try {
       await sendLoggedTemplateEmail({
         supabase: admin,

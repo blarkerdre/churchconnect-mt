@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { linkSubscription, recordPaidInvoice, markPastDue, markCancelled, invoiceSubscriptionId } from "../_shared/stripe-sync.ts";
+import { linkSubscription, recordPaidInvoice, markPastDue, markCancelled, invoiceSubscriptionId, reverseTopupForPayment, refundedFraction } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -104,6 +104,20 @@ serve(async (req) => {
 
       case "customer.subscription.deleted": {
         await markCancelled(supabaseAdmin, event.data.object as Stripe.Subscription);
+        break;
+      }
+
+      // Refunded or disputed top-ups: take the texts or minutes back off the balance.
+      case "charge.refunded": {
+        const charge = event.data.object as Stripe.Charge;
+        const units = await reverseTopupForPayment(supabaseAdmin, stripe, charge.payment_intent as string | null, refundedFraction(charge));
+        logStep("Refund processed", { units });
+        break;
+      }
+      case "charge.dispute.created": {
+        const dispute = event.data.object as Stripe.Dispute;
+        const units = await reverseTopupForPayment(supabaseAdmin, stripe, dispute.payment_intent as string | null, 1);
+        logStep("Dispute processed", { units });
         break;
       }
 

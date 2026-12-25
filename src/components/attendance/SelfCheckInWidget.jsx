@@ -67,6 +67,7 @@ export default function SelfCheckInWidget() {
           .from("attendance_sessions")
           .select("id, title, session_type, session_date, unit")
           .eq("session_date", today)
+          .ilike("status", "open")
           .order("created_at")
       );
       if (error) throw error;

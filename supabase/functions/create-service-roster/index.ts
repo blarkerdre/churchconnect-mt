@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     const memberIds = [...new Set(assignments.map((a: any) => a.member_id))];
     const { data: members, error: mErr } = await admin
       .from("members")
-      .select("id, user_id, tenant_id")
+      .select("id, user_id, tenant_id, church_unit")
       .eq("tenant_id", tenant_id)
       .in("id", memberIds);
     if (mErr) return json({ error: "Failed to resolve members" }, 500);
@@ -92,6 +92,13 @@ Deno.serve(async (req) => {
       if (!memberById.has(a.member_id)) {
         return json({ error: "One or more members are not in this tenant" }, 400);
       }
+    }
+    // Unit leaders may only roster people who belong to the unit they lead.
+    if (!isSuper && !isAdminFlag) {
+      const wanted = unit_name.trim().toLowerCase();
+      const outsider = (members || []).some((m: any) =>
+        !String(m.church_unit || "").split(",").map((u) => u.trim().toLowerCase()).includes(wanted));
+      if (outsider) return json({ error: "You can only assign members of this unit." }, 400);
     }
 
     // Create group

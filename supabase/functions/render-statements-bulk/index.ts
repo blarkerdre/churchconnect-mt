@@ -14,7 +14,7 @@ const corsHeaders = {
 };
 
 const BUCKET = "exam-statements";
-const SIGNED_URL_EXPIRES_IN = 60 * 60 * 24; // 24 hours
+const SIGNED_URL_EXPIRES_IN = 60 * 10; // 10 minutes: the browser downloads it straight away
 const MAX_MEMBERS = 15;
 
 function safeName(s: string) {

@@ -35,8 +35,19 @@ function AnnouncementItem({ a, onRead, onOpen, user, tenantId, withTenant }) {
     enabled: !!tenantId,
   });
 
+  // Members only see their own like; the total comes from a count that names nobody.
+  const { data: likeTotal } = useQuery({
+    queryKey: ["announcement-reactions", a.id, tenantId, "count"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("announcement_like_count", { _announcement_id: a.id });
+      if (error) throw error;
+      return data ?? 0;
+    },
+    enabled: !!tenantId,
+  });
+
   const isLiked = reactions.some(r => r.user_id === user?.id);
-  const likeCount = reactions.length;
+  const likeCount = Math.max(likeTotal ?? 0, reactions.length);
 
   const likeMutation = useMutation({
     mutationFn: async () => {

@@ -137,7 +137,7 @@ async function createPastoralCareForPrayerRequest(
       ...(tenantId ? { tenant_id: tenantId } : {}),
     });
 
-    console.log("Pastoral care record created for prayer request from", firstName, lastName);
+    console.log("Pastoral care record created for a public prayer request");
   } catch (err) {
     console.error("Failed to create pastoral care for prayer request:", err);
   }

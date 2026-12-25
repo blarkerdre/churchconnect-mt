@@ -119,27 +119,13 @@ export default function Onboard() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
+      // The new account must confirm its email address before the first sign-in.
       toast({
         title: "Church registered successfully! 🎉",
-        description: "Signing you in...",
+        description: "We've sent a confirmation link to your email. Confirm it, then sign in.",
+        duration: 15000,
       });
-
-      // Auto sign-in with the new credentials
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: form.admin_email.trim(),
-        password: form.admin_password,
-      });
-
-      if (signInError) {
-        toast({
-          title: "Registration complete",
-          description: "Please sign in with your credentials.",
-        });
-        navigate("/auth");
-      } else {
-        // Redirect to tenant-prefixed dashboard
-        navigate(`/t/${form.slug.trim()}/`);
-      }
+      navigate(`/t/${form.slug.trim()}/auth`);
     } catch (err) {
       toast({
         title: "Registration failed",

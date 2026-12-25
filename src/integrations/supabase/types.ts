@@ -767,6 +767,7 @@ export type Database = {
           minutes: number
           paid_at: string | null
           reference: string | null
+          reversed_units: number
           status: string
           stripe_session_id: string | null
           tenant_id: string
@@ -784,6 +785,7 @@ export type Database = {
           minutes: number
           paid_at?: string | null
           reference?: string | null
+          reversed_units?: number
           status?: string
           stripe_session_id?: string | null
           tenant_id: string
@@ -800,6 +802,7 @@ export type Database = {
           minutes?: number
           paid_at?: string | null
           reference?: string | null
+          reversed_units?: number
           status?: string
           stripe_session_id?: string | null
           tenant_id?: string
@@ -5623,6 +5626,7 @@ export type Database = {
           paid_at: string | null
           quantity: number
           reference: string | null
+          reversed_units: number
           status: string
           stripe_session_id: string | null
           tenant_id: string
@@ -5641,6 +5645,7 @@ export type Database = {
           paid_at?: string | null
           quantity: number
           reference?: string | null
+          reversed_units?: number
           status?: string
           stripe_session_id?: string | null
           tenant_id: string
@@ -5658,6 +5663,7 @@ export type Database = {
           paid_at?: string | null
           quantity?: number
           reference?: string | null
+          reversed_units?: number
           status?: string
           stripe_session_id?: string | null
           tenant_id?: string
@@ -8588,6 +8594,14 @@ export type Database = {
         Args: { _tenant_id: string }
         Returns: string[]
       }
+      announcement_like_count: {
+        Args: { _announcement_id: string }
+        Returns: number
+      }
+      announcement_visible_to_me: {
+        Args: { _audience: string; _tenant_id: string }
+        Returns: boolean
+      }
       approve_course_registration: {
         Args: { _registration_id: string }
         Returns: {
@@ -8709,6 +8723,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      child_is_archived: { Args: { _child_id: string }; Returns: boolean }
       claim_member: { Args: { _token: string }; Returns: Json }
       clone_exam_subjects_to_session: {
         Args: {
@@ -9364,6 +9379,10 @@ export type Database = {
             }
             Returns: undefined
           }
+      password_recently_confirmed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       pastor_can_manage_own_times: {
         Args: { _tenant_id: string }
         Returns: boolean
@@ -9529,6 +9548,7 @@ export type Database = {
           minutes: number
           paid_at: string | null
           reference: string | null
+          reversed_units: number
           status: string
           stripe_session_id: string | null
           tenant_id: string
@@ -9555,6 +9575,7 @@ export type Database = {
           paid_at: string | null
           quantity: number
           reference: string | null
+          reversed_units: number
           status: string
           stripe_session_id: string | null
           tenant_id: string
@@ -9612,6 +9633,10 @@ export type Database = {
         Args: { _course_id: string; _on_date: string; _tenant_id: string }
         Returns: string
       }
+      reverse_topup_for_refund: {
+        Args: { _fraction: number; _kind: string; _session_id: string }
+        Returns: number
+      }
       rpc_probe_blocked: {
         Args: { _fn: string; _user_id: string }
         Returns: boolean
@@ -9628,6 +9653,10 @@ export type Database = {
       send_renewal_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      session_open_for_self_checkin: {
+        Args: { _session_id: string }
+        Returns: boolean
       }
       set_billing_bank_details: { Args: { _text: string }; Returns: undefined }
       sms_cycle_start_for: { Args: { _tenant_id: string }; Returns: string }
@@ -9819,6 +9848,15 @@ export type Database = {
       }
       user_belongs_to_tenant: {
         Args: { _tenant_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_can_view_attendance_session: {
+        Args: {
+          _session_id: string
+          _session_type: Database["public"]["Enums"]["session_type"]
+          _tenant_id: string
+          _unit: string
+        }
         Returns: boolean
       }
       user_has_tenant_access: { Args: { _tenant_id: string }; Returns: boolean }

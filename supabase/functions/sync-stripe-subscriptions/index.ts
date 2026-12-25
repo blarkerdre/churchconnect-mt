@@ -2,7 +2,7 @@ import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
-import { syncTenantFromStripe } from "../_shared/stripe-sync.ts";
+import { syncTenantFromStripe, reverseRefundedTopups } from "../_shared/stripe-sync.ts";
 
 // Daily catch-up: applies renewals, failures and cancellations Stripe may not have delivered.
 Deno.serve(async (req) => {
@@ -16,5 +16,8 @@ Deno.serve(async (req) => {
     try { results[r.tenant_id] = await syncTenantFromStripe(db, stripe, r.tenant_id); }
     catch (e) { results[r.tenant_id] = { error: (e as Error).message }; console.error("[sync-stripe-subscriptions]", r.tenant_id, e); }
   }
-  return new Response(JSON.stringify({ checked: rows?.length || 0, results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  let reversed = 0;
+  try { reversed = await reverseRefundedTopups(db, stripe); }
+  catch (e) { console.error("[sync-stripe-subscriptions] refund check", e); }
+  return new Response(JSON.stringify({ checked: rows?.length || 0, reversed, results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 });
