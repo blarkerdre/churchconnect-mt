@@ -1,0 +1,2 @@
+- Follow-up notices accept only trusted saved-record jobs or the managed reminder schedule; recipients come from the church's tasks, referrals and Follow-up assignments, not request content or editable bell rows. Why: this must not become a general messaging endpoint.
+- Texts contain only fixed notice wording; task notes, member names and referral free text stay inside the signed-in app. Why: follow-up care can be confidential.

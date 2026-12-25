@@ -568,6 +568,20 @@
       "when": 1798134492336,
       "tag": "0080_public_pastoral_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798158982795,
+      "tag": "0081_followup_email_text_notices",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798159051370,
+      "tag": "0082_followup_referral_notice_dedupe",
+      "breakpoints": true
     }
   ]
 }

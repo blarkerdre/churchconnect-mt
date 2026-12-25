@@ -39,3 +39,10 @@ Real email/text delivery not yet tried (it would message real people).
 - [x] Check public booking privacy, 139 tests, temporary reservation/cancellation trial and mobile/desktop preview.
 
 Real verification codes, confirmation emails and texts still need the owner's delivery test using contacts they control. Preview verification and saving were mocked to avoid messaging real people; open times and the signed-in QR download were checked live.
+
+# Follow-up email and text alerts
+- [x] Harmonise assignment, status and sign-post notifications from saved records.
+- [x] Add daily overdue reminders for assigned team members (09:17 UTC).
+- [x] Deploy, test recipients/privacy/delivery guards, and verify trigger wiring.
+
+Real email/text delivery awaits an owner test with contacts they control; no real follow-up notices were sent during checks.

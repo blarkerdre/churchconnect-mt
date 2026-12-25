@@ -8758,6 +8758,16 @@ export type Database = {
         Args: { _registration_id: string }
         Returns: Json
       }
+      dispatch_followup_notice: {
+        Args: {
+          _actor: string
+          _event: string
+          _id: string
+          _status?: string
+          _tenant: string
+        }
+        Returns: undefined
+      }
       dispatch_pastoral_appointment_notice: {
         Args: {
           _actor: string
