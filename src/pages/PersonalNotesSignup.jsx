@@ -18,7 +18,7 @@ const POINTS = [
   { icon: Church, text: "Join a church later and your notes come with you" },
 ];
 
-export default function PersonalNotesSignup() {
+export default function PersonalNotesSignup({ embedded = false }) {
   const { user, loading } = useAuth();
   const [form, setForm] = useState({ fullName: "", email: "", password: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -37,7 +37,9 @@ export default function PersonalNotesSignup() {
     },
   });
 
-  if (!loading && user) return <Navigate to="/my-notes" replace />;
+  if (!embedded && !loading && user) return <Navigate to="/my-notes" replace />;
+
+  const Heading = embedded ? "h2" : "h1";
 
   const update = (key, value) => setForm((p) => ({ ...p, [key]: value }));
 
@@ -68,14 +70,14 @@ export default function PersonalNotesSignup() {
   };
 
   return (
-    <div className="min-h-screen bg-background px-4 py-10">
+    <div className={embedded ? "w-full" : "min-h-screen bg-background px-4 py-10"}>
       <div className="mx-auto grid w-full max-w-4xl gap-8 md:grid-cols-2 md:items-center">
         <div>
-          <Link to="/" className="mb-6 inline-flex items-center gap-2">
+          {!embedded && <Link to="/" className="mb-6 inline-flex items-center gap-2">
             <img src="/lovable-uploads/church-connect-logo-transparent.png" alt="" className="h-9 w-9 object-contain" />
             <span className="font-display text-lg font-bold text-primary">ChurchConnect</span>
-          </Link>
-          <h1 className="font-display text-3xl font-bold text-foreground">Personal Sermon Notes</h1>
+          </Link>}
+          <Heading className="font-display text-3xl font-bold text-foreground">Personal Sermon Notes</Heading>
           <p className="mt-2 text-muted-foreground">
             Not part of a church on ChurchConnect yet? Keep your own sermon notes in one place.
           </p>
@@ -99,11 +101,15 @@ export default function PersonalNotesSignup() {
 
         <Card className="border-0 shadow-lg">
           <CardHeader>
-            <CardTitle className="font-display text-xl">Create your account</CardTitle>
-            <CardDescription>You choose your plan after confirming your email.</CardDescription>
+            <CardTitle className="font-display text-xl">{user ? "Your sermon notes" : "Create your account"}</CardTitle>
+            <CardDescription>{user ? "Open your notes with your existing account." : "You choose your plan after confirming your email."}</CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
+            {loading ? (
+              <p className="text-sm text-muted-foreground">Loading...</p>
+            ) : user ? (
+              <Button className="w-full" asChild><Link to="/my-notes">Open my notes</Link></Button>
+            ) : isLoading ? (
               <p className="text-sm text-muted-foreground">Loading...</p>
             ) : isError ? (
               <Alert variant="destructive"><AlertDescription>We couldn't load this page. Please try again shortly.</AlertDescription></Alert>
@@ -139,10 +145,10 @@ export default function PersonalNotesSignup() {
                 </Button>
               </form>
             )}
-            <p className="mt-4 text-center text-sm text-muted-foreground">
+            {!user && <p className="mt-4 text-center text-sm text-muted-foreground">
               Already have an account?{" "}
               <Link to="/auth" className="font-medium text-primary hover:underline">Sign in</Link>
-            </p>
+            </p>}
           </CardContent>
         </Card>
       </div>

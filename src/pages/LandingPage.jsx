@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import TrustpilotReviews from "@/components/reviews/TrustpilotReviews";
 import TrustpilotBadge from "@/components/reviews/TrustpilotBadge";
+import PersonalNotesSignup from "@/pages/PersonalNotesSignup";
 import {
   Users, CalendarCheck, Calendar, UserCheck, Heart, MessageSquare,
   BarChart3, Bus, GraduationCap, Church, ArrowRight, MessageCircle,
@@ -106,18 +107,8 @@ export default function LandingPage() {
       </section>
 
       {/* Personal Sermon Notes */}
-      <section className="border-y border-border bg-card px-4 py-12">
-        <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 text-center sm:flex-row sm:justify-between sm:text-left">
-          <div>
-            <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">Not part of a church yet?</h2>
-            <p className="mt-1 text-muted-foreground">
-              Keep your own sermon notes with a personal plan. Join a church later and your notes come with you.
-            </p>
-          </div>
-          <Button size="lg" variant="outline" className="shrink-0" asChild>
-            <Link to="/notes">Personal Sermon Notes <ArrowRight className="ml-1 h-4 w-4" /></Link>
-          </Button>
-        </div>
+      <section id="personal-notes" aria-label="Personal Sermon Notes" className="scroll-mt-20 border-y border-border bg-card px-4 py-12 sm:py-16">
+        <PersonalNotesSignup embedded />
       </section>
 
       {/* Reviews */}
