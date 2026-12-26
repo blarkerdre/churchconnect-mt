@@ -159,6 +159,17 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Leaders who are not admins may never issue, re-issue or release their own certificate.
+    let mustNotBeOwn = false;
+    const isOwnMember = async (id: string) => {
+      const { data: own } = await supabase.from("members").select("user_id").eq("id", id).eq("tenant_id", tenant_id).maybeSingle();
+      return !!own?.user_id && own.user_id === userId;
+    };
+    const ownCertificateRefusal = () => new Response(
+      JSON.stringify({ error: "A church admin must issue your own certificate" }),
+      { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+
     if (!isServiceRole) {
       // Tenant-scoped role checks: caller must be admin OR a unit_leader assigned to the "Training Rep" unit within this tenant
       const { data: isAdminResult } = await supabase.rpc("is_admin", { _user_id: userId, _tenant_id: tenant_id });
@@ -180,6 +191,7 @@ Deno.serve(async (req) => {
           isTrainingRepLeader = !!assignment;
         }
       }
+      mustNotBeOwn = !isAdminResult;
       if (!isAdminResult && !isTrainingRepLeader) {
         return new Response(
           JSON.stringify({ error: "Only admins and the Training Rep unit leader can issue certificates" }),
@@ -187,6 +199,8 @@ Deno.serve(async (req) => {
         );
       }
     }
+
+    if (mustNotBeOwn && await isOwnMember(member_id)) return ownCertificateRefusal();
 
     // ---- Send-only mode: release an already-issued certificate to the student ----
     if (mode === "send") {
@@ -208,6 +222,7 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      if (mustNotBeOwn && await isOwnMember(comp.member_id)) return ownCertificateRefusal();
       if (!comp.certificate_url) {
         return new Response(JSON.stringify({ error: "Certificate file not generated yet - issue it first" }), {
           status: 400,
@@ -288,6 +303,7 @@ Deno.serve(async (req) => {
       existing = data;
     }
 
+    if (mustNotBeOwn && existing && await isOwnMember(existing.member_id)) return ownCertificateRefusal();
     if (existing && !reissue && !isPreview) {
       return new Response(
         JSON.stringify({ error: "Certificate already issued for this training" }),

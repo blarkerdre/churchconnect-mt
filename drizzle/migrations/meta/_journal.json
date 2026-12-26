@@ -610,6 +610,13 @@
       "when": 1798185929445,
       "tag": "0086_security_batch_two_access_and_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798274917022,
+      "tag": "0087_security_batch_three_consent_quota_and_pins",
+      "breakpoints": true
     }
   ]
 }

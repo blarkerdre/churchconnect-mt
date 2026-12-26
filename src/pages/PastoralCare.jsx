@@ -54,7 +54,8 @@ export default function PastoralCare() {
     return next;
   }, { replace: true });
   const activeTab = ["events", "appointments"].includes(params.get("tab")) ? params.get("tab") : "cases";
-  const search = params.get("q") || "";
+  // The search text stays out of the page address: it can hold a person's name.
+  const [search, setSearch] = useState("");
   const dateFrom = params.get("from") || "";
   const dateTo = params.get("to") || "";
   const filterStatus = params.get("status") || "All";
@@ -230,7 +231,7 @@ export default function PastoralCare() {
 
         <TabsContent value="cases" className="space-y-6 mt-6">
           <PastoralRecordFilters
-            search={search} onSearch={v => setParam("q", v)} searchPlaceholder="Search cases..."
+            search={search} onSearch={setSearch} searchPlaceholder="Search cases..."
             actions={<>
               {canCreateRequest && (
                 <Button data-tour="pc-request" onClick={() => openRequest("care")} className="bg-primary hover:bg-primary/90">
@@ -295,7 +296,7 @@ export default function PastoralCare() {
 
         <TabsContent value="events" className="space-y-6 mt-6">
           <PastoralRecordFilters
-            search={search} onSearch={v => setParam("q", v)} searchPlaceholder="Search life events..."
+            search={search} onSearch={setSearch} searchPlaceholder="Search life events..."
             actions={<>
               {isAdmin && (
                 <Button variant="outline" size="sm" onClick={() => { setAltarSetting(altarUnitName); setSettingsOpen(true); }}>
