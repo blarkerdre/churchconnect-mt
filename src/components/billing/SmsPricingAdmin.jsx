@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import SmsTopUpCard, { useSmsBilling } from "./SmsTopUpCard";
 const CURRENCIES = ["GBP", "USD", "EUR", "NGN", "CAD"];
 
 export default function SmsPricingAdmin({ tenantId }) {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const qc = useQueryClient();
   const { data } = useSmsBilling(tenantId);
@@ -30,7 +32,7 @@ export default function SmsPricingAdmin({ tenantId }) {
   ]);
   const saveCurrency = async () => {
     const { data: sub } = await supabase.from("tenant_subscriptions").select("id, stripe_subscription_id").eq("tenant_id", tenantId).maybeSingle();
-    if (sub?.stripe_subscription_id && !window.confirm("This church has an active card subscription. Stripe can't change its currency, so the subscription will need to be set up again in the new currency. Continue?")) return;
+    if (sub?.stripe_subscription_id && !(await confirm({ title: "Change billing currency?", description: "This church has an active card subscription. Stripe can't change its currency, so the subscription will need to be set up again in the new currency.", confirmLabel: "Change currency" }))) return;
     qc.invalidateQueries({ queryKey: ["call-billing", tenantId] }); qc.invalidateQueries({ queryKey: ["call-minutes-admin", tenantId] });
     setSaving("currency"); setErr((e) => ({ ...e, currency: null }));
     const { data: rows, error } = await supabase.from("tenants").update({ billing_currency: cur }).eq("id", tenantId).select("id");

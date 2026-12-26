@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import TenantDialogHeader from "@/components/ui/TenantDialogHeader";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ const DEFAULT_TRAINING_TYPES = [
 ];
 
 export default function IssueCertificateDialog({ open, onOpenChange, member }) {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const { tenantId } = useTenantQuery();
   const [trainingType, setTrainingType] = useState("");
@@ -340,8 +342,8 @@ export default function IssueCertificateDialog({ open, onOpenChange, member }) {
                             size="icon"
                             className="h-8 w-8"
                             title="Reissue certificate"
-                            onClick={() => {
-                              if (window.confirm(`Reissue certificate for "${c.training_type}"? The certificate number (${c.certificate_number}) will be kept and the file regenerated. The student is not notified unless you send it.`)) {
+                            onClick={async () => {
+                              if (await confirm({ title: `Reissue certificate for "${c.training_type}"?`, description: `The certificate number (${c.certificate_number}) will be kept and the file regenerated. The student is not notified unless you send it.`, confirmLabel: "Reissue" })) {
                                 reissueMutation.mutate(c);
                               }
                             }}

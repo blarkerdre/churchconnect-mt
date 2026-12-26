@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -53,6 +54,7 @@ function CheckInsList({ records }) {
 
 
 export default function Attendance() {
+  const confirm = useConfirm();
   const { user, isAdmin, isUnitLeader, isWSFLeader, leaderUnits = [], leaderCentres = [], myUnits = [] } = useAuth();
   const { tenantId, scopeQuery, withTenant } = useTenantQuery();
   const { currentTenant } = useTenant();
@@ -518,8 +520,8 @@ export default function Attendance() {
             </Button>
           )}
           {canManage && selectedSession && !isClosed && (
-            <Button variant="outline" size="sm" onClick={() => {
-              if (window.confirm("Close this meeting? No more check-ins will be allowed.")) {
+            <Button variant="outline" size="sm" onClick={async () => {
+              if (await confirm({ title: "Close this meeting?", description: "No more check-ins will be allowed.", confirmLabel: "Close meeting" })) {
                 closeSessionMutation.mutate(selectedSession.id);
               }
             }} className="text-destructive border-destructive/30 hover:bg-destructive/10">

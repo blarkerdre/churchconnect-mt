@@ -1,4 +1,5 @@
 import { useTenantFeatureEnabled } from "@/hooks/useSubFeature";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,6 +51,7 @@ const priorityColors = {
 };
 
 export default function FollowupDetailPanel({ followup, onClose, onUpdate, currentUser, onConverted, isAdmin, isUnitLeader, canManage = false, profileMap = {}, followupUnitMembers = [], onOpenMessageDialog }) {
+  const confirm = useConfirm();
   const smsOn = useTenantFeatureEnabled("/sms");
   const callOn = useTenantFeatureEnabled("/phone-call");
   const waOn = useTenantFeatureEnabled("/whatsapp");
@@ -116,7 +118,7 @@ export default function FollowupDetailPanel({ followup, onClose, onUpdate, curre
 
   const handleMakeCall = async () => {
     if (!followup.person_phone) return;
-    if (!window.confirm(`Call ${followup.person_name} at ${followup.person_phone}? Your own phone will ring first, then we connect you.`)) return;
+    if (!(await confirm({ title: `Call ${followup.person_name}?`, description: `We will call ${followup.person_phone}. Your own phone will ring first, then we connect you.`, confirmLabel: "Call" }))) return;
     setCallingPhone(true);
     try {
       const { data, error } = await supabase.functions.invoke("make-call", {
@@ -150,7 +152,7 @@ export default function FollowupDetailPanel({ followup, onClose, onUpdate, curre
 
   const handleConvertToActive = async () => {
     if (!followup.member_id) return;
-    if (!window.confirm(`Mark ${followup.person_name} as an Active Member?`)) return;
+    if (!(await confirm({ title: "Mark as Active Member?", description: `${followup.person_name} will become an Active Member.`, confirmLabel: "Mark active" }))) return;
     setConverting(true);
     try {
       const { error: memberErr } = await supabase

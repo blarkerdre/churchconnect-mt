@@ -1,4 +1,5 @@
 import { useTenantFeatureEnabled } from "@/hooks/useSubFeature";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
 import { functionErrorMessage } from "@/lib/function-error";
 import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -57,6 +58,7 @@ const emptyMember = {
 };
 
 export default function MemberFormDialog({ open, onOpenChange, member, onSaved, linkUserId = null, prefill = null }) {
+  const confirm = useConfirm();
   const { isAdmin, roles: currentUserRoles, user: currentUser, isTenantOwner } = useAuth();
   const { data: churchUnits = [] } = useChurchUnits(!isAdmin);
   const CHURCH_UNITS = churchUnits.map(u => u.name);
@@ -791,8 +793,8 @@ export default function MemberFormDialog({ open, onOpenChange, member, onSaved, 
                     variant="outline"
                     size="sm"
                     className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                    onClick={() => {
-                      if (window.confirm("Unlink this member from their user account? They will lose access to their profile.")) {
+                    onClick={async () => {
+                      if (await confirm({ title: "Unlink this member from their user account?", description: "They will lose access to their profile.", confirmLabel: "Unlink" })) {
                         unlinkAccountMutation.mutate({ memberId: member.id });
                       }
                     }}

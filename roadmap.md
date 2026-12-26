@@ -66,3 +66,12 @@ The plan is switched off until the owner sets the price and turns it on. Real si
 - [x] Tenant Admin → Personal Notes: list of personal users with plan state; check plan again, end plan, keep plan going, delete account (password confirmed).
 - [x] Tenant Admin → Personal Notes: override a person's access (grant, block, optional last day, admin note, remove override).
 - [x] Expired plan: can read, print and delete notes; add, edit, move, new folder and rename folder are hidden (owner's choice: deleting stays allowed).
+
+# App-wide gaps (found 26 Dec)
+- [x] Module switches block Inventory, Reports Hub, Certificates pages; Church Unit tabs follow Attendance and Unit Tasks separately.
+- [x] `/notes` resend confirmation email; `/my-notes` change password.
+- [x] Extra-usage billing runs on a schedule (work out usage, then charge extra usage).
+- [x] Replace the nine browser confirmation popups with the app's own confirmation box.
+- [x] Remove the unused branding-move service.
+
+Checked: resend, change password and the confirmation box in the preview (desktop and phone, nothing real sent or changed); usage refresh ran as the platform admin and found nothing to charge; outsiders refused. Not tried: a church with a module switched off seen as an ordinary member (covered by a test only), and a real extra-usage charge (no church has a pricing plan yet).

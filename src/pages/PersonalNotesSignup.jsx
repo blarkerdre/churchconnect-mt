@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,35 @@ export default function PersonalNotesSignup({ embedded = false }) {
   const [done, setDone] = useState(false);
   const [problem, setProblem] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // Wait a minute between confirmation emails so the button can't flood an inbox.
+  const [wait, setWait] = useState(0);
+  const [resending, setResending] = useState(false);
+  const [resendNote, setResendNote] = useState(null);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  const resend = async () => {
+    setResendNote(null);
+    setResending(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: form.email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/my-notes` },
+      });
+      if (error) throw error;
+      setResendNote({ ok: true, text: "We've sent the email again. Check your spam folder too." });
+      setWait(60);
+    } catch (err) {
+      setResendNote({ ok: false, text: err.message || "We couldn't send the email. Please try again shortly." });
+    } finally {
+      setResending(false);
+    }
+  };
 
   const { data: plan, isLoading, isError } = useQuery({
     queryKey: ["personal-notes-plan"],
@@ -63,6 +92,7 @@ export default function PersonalNotesSignup({ embedded = false }) {
         return;
       }
       setDone(true);
+      setWait(60);
     } catch (err) {
       setProblem(err.message || "We couldn't create your account. Please try again.");
     } finally {
@@ -123,7 +153,16 @@ export default function PersonalNotesSignup({ embedded = false }) {
               <Alert className="border-green-200 bg-green-50 text-green-800">
                 <CheckCircle2 className="h-4 w-4 text-green-600" />
                 <AlertTitle>Check your email</AlertTitle>
-                <AlertDescription>We sent a confirmation link to {form.email}. Open it, then sign in to start your plan.</AlertDescription>
+                <AlertDescription className="space-y-3">
+                  <p>We sent a confirmation link to {form.email}. Open it, then sign in to start your plan.</p>
+                  <div>
+                    <p className="text-sm">Didn't get it?</p>
+                    <Button type="button" size="sm" variant="outline" className="mt-1" onClick={resend} disabled={resending || wait > 0}>
+                      {resending ? "Sending..." : wait > 0 ? `Resend in ${wait}s` : "Resend confirmation email"}
+                    </Button>
+                  </div>
+                  {resendNote && <p role="status" className={resendNote.ok ? "text-sm" : "text-sm text-destructive"}>{resendNote.text}</p>}
+                </AlertDescription>
               </Alert>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">

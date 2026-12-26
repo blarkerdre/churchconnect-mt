@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ function downloadReport(session, eligibleMembers, records) {
 }
 
 export default function CheckInPanel({ session, onClose }) {
+  const confirm = useConfirm();
   const [search, setSearch] = useState("");
   const queryClient = useQueryClient();
   const { tenantId, scopeQuery, withTenant } = useTenantQuery();
@@ -243,7 +245,7 @@ export default function CheckInPanel({ session, onClose }) {
         <div className="pt-2 border-t border-border flex justify-end">
           <Button
             variant="outline"
-            onClick={() => { if (window.confirm("Close this meeting?")) closeMutation.mutate(); }}
+            onClick={async () => { if (await confirm({ title: "Close this meeting?", description: "No more check-ins will be allowed.", confirmLabel: "Close meeting" })) closeMutation.mutate(); }}
             className="gap-2 h-11"
           >
             <Lock className="h-4 w-4" /> Close Meeting

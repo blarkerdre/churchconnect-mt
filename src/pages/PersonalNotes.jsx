@@ -9,7 +9,8 @@ import { useTenant } from "@/contexts/TenantContext";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Church, CreditCard, Lock, LogOut, Loader2 } from "lucide-react";
+import { Church, CreditCard, KeyRound, Lock, LogOut, Loader2 } from "lucide-react";
+import ChangePasswordDialog from "@/components/personalnotes/ChangePasswordDialog";
 import SermonNotes from "@/pages/SermonNotes";
 import { formatPlanPrice } from "@/lib/personal-notes";
 
@@ -31,6 +32,7 @@ export default function PersonalNotes() {
   const { tenantMemberships, loading: churchLoading } = useTenant();
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState("");
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const payment = params.get("payment");
 
   const { data: status, isLoading, isError, refetch } = useQuery({
@@ -87,11 +89,17 @@ export default function PersonalNotes() {
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={signOut}>
-            <LogOut className="mr-1 h-4 w-4" /> Sign out
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setPasswordOpen(true)} aria-label="Change password">
+              <KeyRound className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Change password</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={signOut}>
+              <LogOut className="mr-1 h-4 w-4" /> Sign out
+            </Button>
+          </div>
         </div>
       </header>
+      <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
 
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
         {church && (

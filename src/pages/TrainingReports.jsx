@@ -23,7 +23,7 @@ import { useUnitMembership } from "@/hooks/useUnitMembership";
 import ReportAttachments from "@/components/reports/ReportAttachments";
 import TrainingAttendeesPanel from "@/components/training/TrainingAttendeesPanel";
 import PrintReportButton from "@/components/PrintReportButton";
-import { useSubFeature } from "@/hooks/useSubFeature";
+import { useSubFeature, useTenantFeatureEnabled } from "@/hooks/useSubFeature";
 import ModuleTour from "@/components/tour/ModuleTour";
 import { useConfirmDelete } from "@/components/shared/DeleteConfirmProvider";
 import { formatDateTime } from "@/lib/utils";
@@ -73,6 +73,7 @@ export default function TrainingReports() {
   const [attendees, setAttendees] = useState({}); // { memberId: { completed, reason, signpost } }
   const { user, isAdmin } = useAuth();
   const { tenantSlug } = useParams();
+  const certificatesOn = useTenantFeatureEnabled("/certificates");
   const certReportPath = tenantSlug ? `/t/${tenantSlug}/certificates-report` : "/certificates-report";
   const certApprovalsPath = tenantSlug ? `/t/${tenantSlug}/certificate-approvals` : "/certificate-approvals";
   const qc = useQueryClient();
@@ -399,7 +400,7 @@ export default function TrainingReports() {
           <p className="text-sm text-muted-foreground mt-1">Record attendance and outcomes for training sessions</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canManageCertificates && (
+          {canManageCertificates && certificatesOn && (
             <>
               <Button asChild size="sm" variant="outline" className="gap-1.5 flex-1 sm:flex-none min-w-0">
                 <Link to={certReportPath}><Award className="h-4 w-4 shrink-0" /> <span className="truncate">Certificates Report</span></Link>

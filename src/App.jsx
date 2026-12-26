@@ -6,11 +6,13 @@ import { queryClientInstance } from "@/lib/query-client";
 import { BrowserRouter as Router, Route, Routes, Navigate, useParams, useLocation } from "react-router-dom";
 import { Suspense } from "react";
 import { lazyRetry } from "@/lib/lazy-retry";
+import { churchUnitTabs } from "@/lib/church-unit-tabs";
 import { useUnitMembership } from "@/hooks/useUnitMembership";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { TenantProvider } from "@/contexts/TenantContext";
 import TenantThemeProvider from "@/components/tenants/TenantThemeProvider";
 import { DeleteConfirmProvider } from "@/components/shared/DeleteConfirmProvider";
+import { ConfirmProvider } from "@/components/shared/ConfirmProvider";
 import { useTenant } from "@/contexts/TenantContext";
 import LandingPage from "@/pages/LandingPage";
 import Layout from "@/components/AppLayout";
@@ -196,6 +198,17 @@ function FeatureGate({ path, children }) {
   return children;
 }
 
+/** Church Unit holds two features; it stays open while either one is switched on. */
+function ChurchUnitGate({ children }) {
+  const { roles, loading } = useAuth();
+  const { tenantSlug } = useParams();
+  const { currentTenant } = useTenant();
+  if (loading) return null;
+  const tabs = churchUnitTabs(currentTenant?.settings?.disabled_features, roles.includes("super_admin"));
+  if (tabs.length === 0) return <Navigate to={tenantSlug ? `/t/${tenantSlug}` : "/"} replace />;
+  return children;
+}
+
 /** Shared set of authenticated app routes - used both at root and under /t/:tenantSlug */
 function AppPages() {
   return (
@@ -207,7 +220,7 @@ function AppPages() {
         <Route path="/members" element={<FeatureGate path="/members"><Members /></FeatureGate>} />
         <Route path="/events" element={<FeatureGate path="/events"><Events /></FeatureGate>} />
         <Route path="/attendance" element={<Navigate to="/church-unit?tab=attendance" replace />} />
-        <Route path="/church-unit" element={<FeatureGate path="/attendance"><ProtectedRoute><ChurchUnit /></ProtectedRoute></FeatureGate>} />
+        <Route path="/church-unit" element={<ChurchUnitGate><ProtectedRoute><ChurchUnit /></ProtectedRoute></ChurchUnitGate>} />
         <Route path="/followups" element={<FeatureGate path="/followups"><FollowupRoute><Followups /></FollowupRoute></FeatureGate>} />
         <Route path="/pastoral-care" element={<FeatureGate path="/pastoral-care"><PastoralCare /></FeatureGate>} />
         <Route path="/communications" element={<FeatureGate path="/communications"><Communications /></FeatureGate>} />
@@ -226,12 +239,12 @@ function AppPages() {
         <Route path="/testimony" element={<FeatureGate path="/testimony"><Testimony /></FeatureGate>} />
         <Route path="/trivia" element={<FeatureGate path="/trivia"><ProtectedRoute><Trivia /></ProtectedRoute></FeatureGate>} />
         <Route path="/unit-tasks" element={<Navigate to="/church-unit?tab=tasks" replace />} />
-        <Route path="/inventory" element={<ProtectedRoute><Inventory /></ProtectedRoute>} />
-        <Route path="/reports" element={<ReportsRoute><Reports /></ReportsRoute>} />
-        <Route path="/reports/sms" element={<FeatureGate path="/sms"><ReportsRoute><SmsUsageReport /></ReportsRoute></FeatureGate>} />
-        <Route path="/reports/calls" element={<FeatureGate path="/phone-call"><ReportsRoute><CallUsageReport /></ReportsRoute></FeatureGate>} />
-        <Route path="/certificates-report" element={<CertificateApprovalsRoute><CertificatesReport /></CertificateApprovalsRoute>} />
-        <Route path="/certificate-approvals" element={<CertificateApprovalsRoute><CertificateApprovals /></CertificateApprovalsRoute>} />
+        <Route path="/inventory" element={<FeatureGate path="/inventory"><ProtectedRoute><Inventory /></ProtectedRoute></FeatureGate>} />
+        <Route path="/reports" element={<FeatureGate path="/reports"><ReportsRoute><Reports /></ReportsRoute></FeatureGate>} />
+        <Route path="/reports/sms" element={<FeatureGate path="/reports"><FeatureGate path="/sms"><ReportsRoute><SmsUsageReport /></ReportsRoute></FeatureGate></FeatureGate>} />
+        <Route path="/reports/calls" element={<FeatureGate path="/reports"><FeatureGate path="/phone-call"><ReportsRoute><CallUsageReport /></ReportsRoute></FeatureGate></FeatureGate>} />
+        <Route path="/certificates-report" element={<FeatureGate path="/certificates"><CertificateApprovalsRoute><CertificatesReport /></CertificateApprovalsRoute></FeatureGate>} />
+        <Route path="/certificate-approvals" element={<FeatureGate path="/certificates"><CertificateApprovalsRoute><CertificateApprovals /></CertificateApprovalsRoute></FeatureGate>} />
         <Route path="/settings" element={<AdminRoute><Settings /></AdminRoute>} />
         <Route path="/system-logs" element={<AdminRoute><SystemLogs /></AdminRoute>} />
         <Route path="/tenant-admin" element={<SuperAdminRoute><TenantAdmin /></SuperAdminRoute>} />
@@ -352,10 +365,12 @@ function App() {
       <Router>
         <AuthProvider>
           <DeleteConfirmProvider>
-            <PageViewTracker />
-            <AppRoutes />
-            <MFASetupDialog />
-            <CookieConsentBanner />
+            <ConfirmProvider>
+              <PageViewTracker />
+              <AppRoutes />
+              <MFASetupDialog />
+              <CookieConsentBanner />
+            </ConfirmProvider>
           </DeleteConfirmProvider>
         </AuthProvider>
       </Router>

@@ -1,4 +1,5 @@
 import { csvSafeCell } from "@/lib/csv-safe";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ const statusColors = { "Pending": "bg-accent/10 text-accent", "In Progress": "bg
 const typeIcons = { "First Timer": MessageSquare, "Absentee": AlertCircle, "New Convert": HeartHandshake, "Pastoral": Phone, "General": CalendarCheck };
 
 export default function Followups() {
+  const confirm = useConfirm();
   const { user, isAdmin, isUnitLeader, profile } = useAuth();
   const { tenantId, scopeQuery, withTenant } = useTenantQuery();
   const [search, setSearch] = useState("");
@@ -404,9 +406,9 @@ export default function Followups() {
                         <span className="flex items-center gap-1">Created {formatDateTime(f.created_at)}</span>
                         {isConvertible && (
                           <button
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
-                              if (window.confirm(`Convert ${f.person_name} to Active Member?`)) {
+                              if (await confirm({ title: "Convert to Active Member?", description: `${f.person_name} will become an Active Member.`, confirmLabel: "Convert" })) {
                                 convertMutation.mutate({ memberId: f.member_id, followupId: f.id, personName: f.person_name });
                               }
                             }}

@@ -1,4 +1,5 @@
 import RenewalBanner from "@/components/billing/RenewalBanner";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
 import LowSmsBanner from "@/components/billing/LowSmsBanner";
 import LowCallBanner from "@/components/billing/LowCallBanner";
 import React, { useState, useEffect } from "react";
@@ -25,6 +26,7 @@ import winnersLogo from "@/assets/winners-chapel-logo.png";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenant } from "@/contexts/TenantContext";
+import { churchUnitTabs } from "@/lib/church-unit-tabs";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import PlatformAlertOverlay from "@/components/alerts/PlatformAlertOverlay";
 import MobileBottomNav from "@/components/navigation/MobileBottomNav";
@@ -77,6 +79,7 @@ const allNavItems = [
 
 
 export default function Layout({ children }) {
+  const confirm = useConfirm();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [pendingTenantSwitch, setPendingTenantSwitch] = useState(null);
@@ -154,6 +157,8 @@ export default function Layout({ children }) {
   const navItems = allNavItems.filter(item => {
     // Super admins see all features; others don't see disabled ones
     if (!isSuperAdmin && disabledFeatures.includes(item.path)) return false;
+    // Church Unit holds Attendance and Unit Tasks: hide it only when both are off.
+    if (item.path === "/church-unit" && churchUnitTabs(disabledFeatures, isSuperAdmin).length === 0) return false;
     if (item.access === null) return true;
     if (item.access === "super_admin") return isSuperAdmin;
     if (item.access === "admin") return isAdmin;
@@ -433,8 +438,8 @@ export default function Layout({ children }) {
               <span title={`Build ${BUILD_ID}`} className="truncate">Build {formatBuildStamp()}</span>
               <button
                 type="button"
-                onClick={() => {
-                  if (window.confirm("Clear this device's cache and reload to get the latest version?")) {
+                onClick={async () => {
+                  if (await confirm({ title: "Clear cache and reload?", description: "This clears this device's cache and reloads to get the latest version.", confirmLabel: "Clear and reload" })) {
                     forceRefresh();
                   }
                 }}
