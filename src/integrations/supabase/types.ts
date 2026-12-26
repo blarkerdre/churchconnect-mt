@@ -4619,6 +4619,74 @@ export type Database = {
           },
         ]
       }
+      personal_note_subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      personal_notes_plan: {
+        Row: {
+          amount_minor: number
+          billing_interval: string
+          currency: string
+          id: boolean
+          is_enabled: boolean
+          trial_days: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor?: number
+          billing_interval?: string
+          currency?: string
+          id?: boolean
+          is_enabled?: boolean
+          trial_days?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount_minor?: number
+          billing_interval?: string
+          currency?: string
+          id?: boolean
+          is_enabled?: boolean
+          trial_days?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       pickup_locations: {
         Row: {
           address: string
@@ -5409,7 +5477,7 @@ export type Database = {
           id: string
           name: string
           sort_order: number
-          tenant_id: string
+          tenant_id: string | null
           updated_at: string
           user_id: string
         }
@@ -5419,7 +5487,7 @@ export type Database = {
           id?: string
           name: string
           sort_order?: number
-          tenant_id: string
+          tenant_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -5428,7 +5496,7 @@ export type Database = {
           id?: string
           name?: string
           sort_order?: number
-          tenant_id?: string
+          tenant_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -8691,6 +8759,10 @@ export type Database = {
       can_read_traffic: { Args: { _tenant_id: string }; Returns: boolean }
       can_view_member_photo_folder: {
         Args: { _folder: string }
+        Returns: boolean
+      }
+      can_write_sermon_notes: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       cancel_call_bank_topup: {

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { syncPersonalNotes } from "../_shared/personal-notes.ts";
 import { linkSubscription, recordPaidInvoice, markPastDue, markCancelled, invoiceSubscriptionId, reverseTopupForPayment, refundedFraction } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
@@ -82,6 +83,10 @@ serve(async (req) => {
           }
           break;
         }
+        if (session.metadata?.type === "personal_notes") {
+          if (session.metadata.user_id) await syncPersonalNotes(supabaseAdmin, stripe, session.metadata.user_id);
+          break;
+        }
         if (!session.subscription) { logStep("No subscription in checkout session, skipping"); break; }
         const stripeSub = await stripe.subscriptions.retrieve(session.subscription as string);
         await linkSubscription(supabaseAdmin, stripeSub);
@@ -98,11 +103,30 @@ serve(async (req) => {
         const subId = invoiceSubscriptionId(event.data.object);
         if (!subId) break;
         const stripeSub = await stripe.subscriptions.retrieve(subId);
+        if (stripeSub.metadata?.type === "personal_notes" && stripeSub.metadata.user_id) {
+          await syncPersonalNotes(supabaseAdmin, stripe, stripeSub.metadata.user_id);
+          break;
+        }
         if (stripeSub.metadata?.tenant_id) await markPastDue(supabaseAdmin, stripeSub.metadata.tenant_id);
         break;
       }
 
+      // Personal Sermon Notes plans (people with no church) carry their own marker.
+      case "customer.subscription.created":
+      case "customer.subscription.updated": {
+        const sub = event.data.object as Stripe.Subscription;
+        if (sub.metadata?.type === "personal_notes" && sub.metadata.user_id) {
+          await syncPersonalNotes(supabaseAdmin, stripe, sub.metadata.user_id);
+        }
+        break;
+      }
+
       case "customer.subscription.deleted": {
+        const ended = event.data.object as Stripe.Subscription;
+        if (ended.metadata?.type === "personal_notes") {
+          if (ended.metadata.user_id) await syncPersonalNotes(supabaseAdmin, stripe, ended.metadata.user_id);
+          break;
+        }
         await markCancelled(supabaseAdmin, event.data.object as Stripe.Subscription);
         break;
       }

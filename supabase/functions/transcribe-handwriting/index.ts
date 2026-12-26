@@ -35,6 +35,15 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Handwriting reading is part of writing notes: church members or a paid personal plan only.
+    const { data: mayWrite } = await supabase.rpc("can_write_sermon_notes");
+    if (!mayWrite) {
+      return new Response(JSON.stringify({ error: "An active plan is needed to use handwriting." }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       return new Response(JSON.stringify({ error: "LOVABLE_API_KEY not configured" }), {

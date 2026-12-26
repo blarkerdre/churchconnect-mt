@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,33 +48,6 @@ export default function Auth() {
     const t = setTimeout(() => setWaitedForData(true), 12000);
     return () => clearTimeout(t);
   }, [user, dataLoaded]);
-
-  // Auto sign-out accounts with no tenant membership. Credentials still
-  // authenticate against auth.users, but without a tenant row the account
-  // has no access to any church, so we don't leave them signed in.
-  // A *failed* lookup is not the same as "no membership" - never sign out then.
-  const didAutoSignOutRef = useRef(false);
-  useEffect(() => {
-    if (!user) didAutoSignOutRef.current = false;
-  }, [user]);
-  useEffect(() => {
-    if (didAutoSignOutRef.current) return;
-    if (!user || !dataLoaded) return;
-    if (dataError) return;
-    if (tenantSlug) return;
-    if (claimToken && !claimDone) return;
-    const hasMembership = !!tenantMemberships?.[0]?.tenants?.slug;
-    if (hasMembership) return;
-    didAutoSignOutRef.current = true;
-    toast({
-      title: "No church access",
-      description: "This account isn't linked to any church. Please contact your church admin.",
-      variant: "destructive",
-    });
-    signOut();
-  }, [user, dataLoaded, dataError, tenantSlug, tenantMemberships, claimToken, claimDone, signOut, toast]);
-
-
 
   useEffect(() => {
     if (!signupCooldown) return;
@@ -200,19 +173,8 @@ export default function Auth() {
         </div>
       );
     }
-    // Signed in but genuinely no tenant - force sign-out (safety net).
-    if (!didAutoSignOutRef.current) {
-      didAutoSignOutRef.current = true;
-      signOut();
-    }
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">Signing out…</div>
-      </div>
-    );
-
-
-
+    // Signed in with no church: Personal Sermon Notes is the only area for them.
+    return <Navigate to="/my-notes" replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -374,6 +336,8 @@ export default function Auth() {
                       <Info className="h-4 w-4" />
                       <AlertDescription>
                         To create an account, please use the signup link provided by your church.
+                        {" "}Not part of a church?{" "}
+                        <Link to="/notes" className="font-medium text-primary hover:underline">Get Personal Sermon Notes</Link>.
                       </AlertDescription>
                     </Alert>
                   )}

@@ -36,6 +36,7 @@ import TrustpilotReviewsManager from "@/components/settings/TrustpilotReviewsMan
 
 import PlatformUsersTab from "@/components/tenants/PlatformUsersTab";
 import PricingTab from "@/components/tenants/PricingTab";
+import PersonalNotesPlanCard from "@/components/tenants/PersonalNotesPlanCard";
 import SLATemplateAdmin from "@/components/tenants/SLATemplateAdmin";
 
 import { FEATURE_MODULES } from "@/lib/feature-modules";
@@ -728,6 +729,7 @@ export default function TenantAdmin() {
         </TabsContent>
 
         <TabsContent value="pricing">
+          <PersonalNotesPlanCard />
           <PricingTab />
         </TabsContent>
 

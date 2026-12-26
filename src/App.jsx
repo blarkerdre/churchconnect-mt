@@ -44,6 +44,8 @@ const Onboard = lazyRetry(() => import("@/pages/Onboard"));
 const TenantAdmin = lazyRetry(() => import("@/pages/TenantAdmin"));
 const Presentation = lazyRetry(() => import("@/pages/Presentation"));
 const SermonNotes = lazyRetry(() => import("@/pages/SermonNotes"));
+const PersonalNotes = lazyRetry(() => import("@/pages/PersonalNotes"));
+const PersonalNotesSignup = lazyRetry(() => import("@/pages/PersonalNotesSignup"));
 const Trivia = lazyRetry(() => import("@/pages/Trivia"));
 
 const Testimony = lazyRetry(() => import("@/pages/Testimony"));
@@ -239,6 +241,14 @@ function AppPages() {
   );
 }
 
+/** Accounts with no church only have Personal Sermon Notes, so send them there. */
+function ChurchOnly({ children }) {
+  const { dataLoaded, dataError, tenantMemberships, roles } = useAuth();
+  const noChurch = dataLoaded && !dataError && (tenantMemberships || []).length === 0 && !(roles || []).includes("super_admin");
+  if (noChurch) return <Navigate to="/my-notes" replace />;
+  return children;
+}
+
 function AuthRoutes() {
   return (
     <Routes>
@@ -262,6 +272,7 @@ function AuthRoutes() {
         path="/*"
         element={
           <ProtectedRoute>
+            <ChurchOnly>
             <TenantProvider>
               <TenantThemeProvider>
                 <Layout>
@@ -269,6 +280,7 @@ function AuthRoutes() {
                 </Layout>
               </TenantThemeProvider>
             </TenantProvider>
+            </ChurchOnly>
           </ProtectedRoute>
         }
       />
@@ -293,6 +305,10 @@ function AppRoutes() {
         <Route path="/register" element={<DefaultTenantRedirect to="register" />} />
         <Route path="/bible-school-register" element={<DefaultTenantRedirect to="bible-school-register" />} />
         <Route path="/auth" element={<Auth />} />
+
+        {/* Personal Sermon Notes for people who are not in a church */}
+        <Route path="/notes" element={<PersonalNotesSignup />} />
+        <Route path="/my-notes" element={<ProtectedRoute><TenantProvider><PersonalNotes /></TenantProvider></ProtectedRoute>} />
 
         {/* Tenant-independent public routes */}
         <Route path="/presentation" element={<Presentation />} />

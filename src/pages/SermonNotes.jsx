@@ -39,7 +39,7 @@ const SORT_OPTIONS = [
   { value: "speaker_asc", label: "Speaker A-Z" },
 ];
 
-export default function SermonNotes() {
+export default function SermonNotes({ personal = false, readOnly = false }) {
   const confirmDelete = useConfirmDelete();
   const { user } = useAuth();
   const { tenantId } = useTenantQuery();
@@ -71,7 +71,7 @@ export default function SermonNotes() {
       if (error) throw error;
       return data;
     },
-    enabled: !!user && !!tenantId,
+    enabled: !!user && (personal || !!tenantId),
   });
 
   const { data: folders = [] } = useQuery({
@@ -85,7 +85,7 @@ export default function SermonNotes() {
       if (error) throw error;
       return data;
     },
-    enabled: !!user && !!tenantId,
+    enabled: !!user && (personal || !!tenantId),
   });
 
   const { data: memberships = [] } = useQuery({
@@ -98,7 +98,7 @@ export default function SermonNotes() {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!user && !!tenantId,
+    enabled: !!user && (personal || !!tenantId),
   });
 
   const tenantNames = useMemo(() => {
@@ -292,7 +292,7 @@ export default function SermonNotes() {
 
   return (
     <div className="space-y-6">
-    <ModuleTour tourId="sermon-notes-v1" />
+    {!personal && <ModuleTour tourId="sermon-notes-v1" />}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold">Sermon Notes</h1>
         <div className="flex items-center gap-2">
@@ -305,7 +305,7 @@ export default function SermonNotes() {
               <CheckSquare className="h-4 w-4 mr-1" /> Select
             </Button>
           )}
-          <Button onClick={() => { setEditNote(null); setFormOpen(true); }}>
+          <Button disabled={readOnly} onClick={() => { setEditNote(null); setFormOpen(true); }}>
             <Plus className="h-4 w-4 mr-1" /> New Note
           </Button>
         </div>
@@ -413,6 +413,7 @@ export default function SermonNotes() {
                 const isSelected = selectedIds.has(n.id);
                 const handleCardClick = () => {
                   if (selectionMode) toggleSelect(n.id);
+                  else if (readOnly) setViewNote(n);
                   else { setEditNote(n); setFormOpen(true); }
                 };
                 return (
@@ -443,9 +444,11 @@ export default function SermonNotes() {
                         </div>
                         {!selectionMode && (
                           <div className="flex gap-1 shrink-0">
-                            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); setEditNote(n); setFormOpen(true); }}>
-                              <Edit className="h-3.5 w-3.5" />
-                            </Button>
+                            {!readOnly && (
+                              <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Edit note" onClick={(e) => { e.stopPropagation(); setEditNote(n); setFormOpen(true); }}>
+                                <Edit className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                                 <Button size="icon" variant="ghost" className="h-7 w-7">
@@ -492,6 +495,9 @@ export default function SermonNotes() {
                           </Badge>
                         )}
                         {n.category && <Badge variant="secondary" className="text-xs">{n.category}</Badge>}
+                        {!n.tenant_id && memberships.length > 0 && (
+                          <Badge variant="outline" className="text-xs">Personal</Badge>
+                        )}
                         {showOrigin && n.tenant_id && tenantNames[n.tenant_id] && (
                           <Badge variant="outline" className="text-xs gap-1">
                             <Church className="h-3 w-3" />{tenantNames[n.tenant_id]}

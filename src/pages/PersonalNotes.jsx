@@ -1,0 +1,176 @@
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useTenant } from "@/contexts/TenantContext";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Church, CreditCard, Lock, LogOut, Loader2 } from "lucide-react";
+import SermonNotes from "@/pages/SermonNotes";
+import { formatPlanPrice } from "@/lib/personal-notes";
+
+async function billing(action) {
+  const { data, error } = await supabase.functions.invoke("personal-notes-billing", { body: { action } });
+  if (error) {
+    let message = "Something went wrong. Please try again.";
+    try {
+      const body = await error.context.json();
+      if (body?.error) message = body.error;
+    } catch { /* keep the general message */ }
+    throw new Error(message);
+  }
+  return data;
+}
+
+export default function PersonalNotes() {
+  const { user, roles, signOut } = useAuth();
+  const { tenantMemberships, loading: churchLoading } = useTenant();
+  const [params, setParams] = useSearchParams();
+  const [busy, setBusy] = useState("");
+  const payment = params.get("payment");
+
+  const { data: status, isLoading, isError, refetch } = useQuery({
+    queryKey: ["personal-notes-status", user?.id],
+    queryFn: () => billing("status"),
+    enabled: !!user,
+    // Just back from paying: keep checking until the payment shows up.
+    refetchInterval: (a) => {
+      const data = a?.state ? a.state.data : a;
+      return payment === "success" && !data?.active ? 3000 : false;
+    },
+  });
+
+  useEffect(() => {
+    if (payment === "cancelled") toast.info("Payment cancelled. You have not been charged.");
+  }, [payment]);
+  useEffect(() => {
+    if (payment === "success" && status?.active) {
+      toast.success("Your plan is active. Happy note-taking!");
+      setParams((prev) => { const next = new URLSearchParams(prev); next.delete("payment"); return next; }, { replace: true });
+    }
+  }, [payment, status?.active, setParams]);
+
+  const church = tenantMemberships?.[0]?.tenants || null;
+  const isSuperAdmin = (roles || []).includes("super_admin");
+  const active = !!status?.active;
+  const canWrite = active || !!church || isSuperAdmin;
+  const plan = status?.plan;
+  const sub = status?.subscription;
+
+  const go = async (action) => {
+    setBusy(action);
+    try {
+      const data = await billing(action);
+      if (data?.url) window.location.href = data.url;
+    } catch (err) {
+      toast.error(err.message);
+      setBusy("");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <img src="/lovable-uploads/church-connect-logo-transparent.png" alt="" className="h-8 w-8 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <p className="font-display text-base font-bold leading-tight text-primary">My Sermon Notes</p>
+              <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={signOut}>
+            <LogOut className="mr-1 h-4 w-4" /> Sign out
+          </Button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
+        {church && (
+          <Alert>
+            <Church className="h-4 w-4" />
+            <AlertTitle>You're now part of {church.name}</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>
+                Your notes and folders have come with you, and Sermon Notes is included with your church.
+                {active && " You no longer need your personal plan, so you can cancel it whenever you like."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" asChild>
+                  <Link to={`/t/${church.slug}/sermon-notes`}>Open my church</Link>
+                </Button>
+                {active && (
+                  <Button size="sm" variant="outline" onClick={() => go("portal")} disabled={!!busy}>
+                    Cancel personal plan
+                  </Button>
+                )}
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <section className="rounded-lg border border-border bg-card p-4" aria-label="Your plan">
+          {isLoading || churchLoading ? (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Checking your plan...</p>
+          ) : isError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">We couldn't check your plan just now.</p>
+              <Button size="sm" variant="outline" onClick={() => refetch()}>Try again</Button>
+            </div>
+          ) : active ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-2 font-semibold">
+                  Personal plan <Badge>{sub?.status === "trialing" ? "Free trial" : "Active"}</Badge>
+                </p>
+                {sub?.current_period_end && (
+                  <p className="text-sm text-muted-foreground">
+                    {sub.cancel_at_period_end ? "Ends on " : sub.status === "trialing" ? "First payment on " : "Renews on "}
+                    {format(new Date(sub.current_period_end), "PPP")}
+                  </p>
+                )}
+              </div>
+              <Button size="sm" variant="outline" onClick={() => go("portal")} disabled={!!busy}>
+                <CreditCard className="mr-1 h-4 w-4" /> Manage plan
+              </Button>
+            </div>
+          ) : payment === "success" ? (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Confirming your payment...</p>
+          ) : church ? (
+            <p className="text-sm text-muted-foreground">Sermon Notes is included with your church. No personal plan is needed.</p>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-2 font-semibold">
+                  <Lock className="h-4 w-4" />
+                  {sub?.status === "past_due" || sub?.status === "unpaid" ? "Your last payment didn't go through" : "Start your personal plan"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {status?.has_billing_account && sub && sub.status !== "none"
+                    ? "Your notes are safe and you can still read them. Renew to add or edit notes."
+                    : "A plan is needed to add or edit notes."}
+                  {plan?.is_enabled && ` ${formatPlanPrice(plan)}${plan.trial_days > 0 ? `, after a ${plan.trial_days}-day free trial` : ""}.`}
+                </p>
+              </div>
+              {sub?.status === "past_due" || sub?.status === "unpaid" ? (
+                <Button size="sm" onClick={() => go("portal")} disabled={!!busy}>Update payment</Button>
+              ) : plan?.is_enabled ? (
+                <Button size="sm" onClick={() => go("checkout")} disabled={!!busy}>
+                  {busy === "checkout" ? "Opening..." : "Subscribe"}
+                </Button>
+              ) : (
+                <p className="text-sm text-muted-foreground">New subscriptions are not open right now.</p>
+              )}
+            </div>
+          )}
+        </section>
+
+        <SermonNotes personal readOnly={!canWrite} />
+      </main>
+    </div>
+  );
+}
