@@ -294,7 +294,6 @@ export default function SignPostDialog({ open, onOpenChange, followup, member, o
 
     // Belt-and-braces: ensure tenant_id is present on the insert payload
     const finalPayload = withTenant(payload);
-    console.log("[SignPost] inserting referral", finalPayload);
     setSaving(true);
     try {
       const { data, error } = await supabase.from("followup_referrals").insert(finalPayload).select().maybeSingle();
@@ -302,7 +301,6 @@ export default function SignPostDialog({ open, onOpenChange, followup, member, o
         console.error("[SignPost] insert error", error, "payload:", payload);
         throw error;
       }
-      console.log("[SignPost] inserted", data);
       toast({ title: "Sign-posted", description: "The leader has been notified." });
       reset();
       onCreated?.();
