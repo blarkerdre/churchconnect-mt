@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import TrustpilotReviews from "@/components/reviews/TrustpilotReviews";
 import TrustpilotBadge from "@/components/reviews/TrustpilotBadge";
-import PersonalNotesSignup from "@/pages/PersonalNotesSignup";
 import {
   Users, CalendarCheck, Calendar, UserCheck, Heart, MessageSquare,
   BarChart3, Bus, GraduationCap, Church, ArrowRight, MessageCircle,
@@ -73,9 +72,9 @@ export default function LandingPage() {
               </Link>
             </Button>
             <Button size="lg" className="w-full sm:w-auto text-base bg-accent text-accent-foreground hover:bg-accent/90" asChild>
-              <a href="#personal-notes">
+              <Link to="/notes">
                 <BookOpen className="mr-1 h-4 w-4" aria-hidden="true" /> Personal Sermon Notes
-              </a>
+              </Link>
             </Button>
             <Button size="lg" className="w-full sm:w-auto text-base bg-white text-gray-900 hover:bg-white/90" asChild>
               <Link to="/auth">Sign In</Link>
@@ -109,11 +108,6 @@ export default function LandingPage() {
             </div>
           ))}
         </div>
-      </section>
-
-      {/* Personal Sermon Notes */}
-      <section id="personal-notes" aria-label="Personal Sermon Notes" className="scroll-mt-20 border-y border-border bg-card px-4 py-12 sm:py-16">
-        <PersonalNotesSignup embedded />
       </section>
 
       {/* Reviews */}
