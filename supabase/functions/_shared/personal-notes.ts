@@ -16,6 +16,31 @@ export function personalNotesActive(
   return Number.isFinite(end) && end > now - PERSONAL_NOTES_GRACE_MS;
 }
 
+// A platform admin's override: "grant" gives access without a paid plan, "block" switches a paid
+// plan's access off. Once its end date has passed it no longer counts.
+export type PersonalNotesOverride = { mode?: string | null; expires_at?: string | null } | null | undefined;
+
+export function overrideInEffect(o: PersonalNotesOverride, now: number = Date.now()): "grant" | "block" | null {
+  if (!o || (o.mode !== "grant" && o.mode !== "block")) return null;
+  if (o.expires_at) {
+    const end = Date.parse(o.expires_at);
+    if (!Number.isFinite(end) || end <= now) return null;
+  }
+  return o.mode;
+}
+
+// Matches can_write_sermon_notes() for someone in no church.
+export function personalNotesAccess(
+  row: Parameters<typeof personalNotesActive>[0],
+  override: PersonalNotesOverride,
+  now: number = Date.now(),
+): boolean {
+  const mode = overrideInEffect(override, now);
+  if (mode === "grant") return true;
+  if (mode === "block") return false;
+  return personalNotesActive(row, now);
+}
+
 // Newer Stripe API versions report the paid-until date on the item, not the subscription.
 export function subscriptionPeriodEnd(sub: any): string | null {
   const s = sub?.current_period_end ?? sub?.items?.data?.[0]?.current_period_end ?? sub?.trial_end ?? null;

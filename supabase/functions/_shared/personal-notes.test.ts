@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { personalNotesActive, pickCurrentSubscription, subscriptionPeriodEnd } from "./personal-notes.ts";
+import { overrideInEffect, personalNotesAccess, personalNotesActive, pickCurrentSubscription, subscriptionPeriodEnd } from "./personal-notes.ts";
 
 const now = Date.parse("2026-12-26T12:00:00Z");
 const day = 24 * 60 * 60 * 1000;
@@ -21,6 +21,22 @@ describe("personal Sermon Notes plan", () => {
   it("a renewal that is a little late keeps working for 3 days, then stops", () => {
     expect(personalNotesActive({ status: "active", current_period_end: at(now - 2 * day) }, now)).toBe(true);
     expect(personalNotesActive({ status: "active", current_period_end: at(now - 4 * day) }, now)).toBe(false);
+  });
+  it("an admin grant allows writing without a paid plan", () => {
+    expect(personalNotesAccess(null, { mode: "grant", expires_at: null }, now)).toBe(true);
+    expect(personalNotesAccess({ status: "canceled", current_period_end: at(now - 30 * day) }, { mode: "grant", expires_at: at(now + day) }, now)).toBe(true);
+  });
+  it("an admin block makes a paid plan read-only", () => {
+    expect(personalNotesAccess({ status: "active", current_period_end: at(now + 10 * day) }, { mode: "block", expires_at: null }, now)).toBe(false);
+  });
+  it("an override stops counting once its end date has passed", () => {
+    expect(overrideInEffect({ mode: "grant", expires_at: at(now - day) }, now)).toBe(null);
+    expect(personalNotesAccess(null, { mode: "grant", expires_at: at(now - day) }, now)).toBe(false);
+    expect(personalNotesAccess({ status: "active", current_period_end: at(now + 10 * day) }, { mode: "block", expires_at: at(now - day) }, now)).toBe(true);
+  });
+  it("with no override the paid plan decides", () => {
+    expect(personalNotesAccess({ status: "active", current_period_end: at(now + 10 * day) }, null, now)).toBe(true);
+    expect(personalNotesAccess(null, null, now)).toBe(false);
   });
   it("the running subscription wins over an older cancelled one", () => {
     const picked = pickCurrentSubscription([

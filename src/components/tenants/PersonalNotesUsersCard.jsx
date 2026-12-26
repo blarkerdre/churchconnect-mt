@@ -14,7 +14,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreVertical, RefreshCw, Search, Trash2, XCircle, Undo2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { MoreVertical, RefreshCw, Search, ShieldCheck, Trash2, XCircle, Undo2 } from "lucide-react";
 
 const PAGE_SIZE = 25;
 
@@ -25,6 +29,8 @@ const STATES = [
   { value: "payment_problem", label: "Payment problem" },
   { value: "ended", label: "Ended" },
   { value: "none", label: "No plan yet" },
+  { value: "granted", label: "Access granted by admin" },
+  { value: "blocked", label: "Blocked by admin" },
 ];
 
 const STATE_BADGE = {
@@ -35,8 +41,13 @@ const STATE_BADGE = {
   none: { label: "No plan yet", variant: "outline" },
 };
 
-async function manage(action, userId) {
-  const { data, error } = await supabase.functions.invoke("admin-personal-notes", { body: { action, user_id: userId } });
+const OVERRIDE_BADGE = {
+  grant: { label: "Access granted by admin", variant: "secondary" },
+  block: { label: "Blocked by admin", variant: "destructive" },
+};
+
+async function manage(action, userId, extra = {}) {
+  const { data, error } = await supabase.functions.invoke("admin-personal-notes", { body: { action, user_id: userId, ...extra } });
   if (error) {
     let message = "Something went wrong. Please try again.";
     try {
@@ -57,6 +68,10 @@ export default function PersonalNotesUsersCard() {
   const [state, setState] = useState("all");
   const [page, setPage] = useState(0);
   const [busyId, setBusyId] = useState(null);
+  // The person whose access is being overridden, and the form for it.
+  const [overrideFor, setOverrideFor] = useState(null);
+  const [overrideForm, setOverrideForm] = useState({ mode: "grant", expiresOn: "", reason: "" });
+  const [savingOverride, setSavingOverride] = useState(false);
 
   const { data: rows = [], isLoading, isError, isFetching } = useQuery({
     queryKey: ["personal-notes-users", search, state, page],
@@ -91,6 +106,36 @@ export default function PersonalNotesUsersCard() {
       toast.error(err.message);
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const openOverride = (u) => {
+    setOverrideForm({
+      mode: u.override_mode || "grant",
+      expiresOn: u.override_until ? u.override_until.slice(0, 10) : "",
+      reason: u.override_reason || "",
+    });
+    setOverrideFor(u);
+  };
+
+  const saveOverride = async (mode) => {
+    const u = overrideFor;
+    setSavingOverride(true);
+    try {
+      await manage("override", u.user_id, mode === "clear"
+        ? { mode }
+        : { mode, expires_on: overrideForm.expiresOn || null, reason: overrideForm.reason.trim() || null });
+      await logAudit(`personal_notes_override_${mode}`, "personal_note_overrides", u.user_id, {
+        target_email: u.email,
+        ...(mode === "clear" ? {} : { until: overrideForm.expiresOn || "no end date", reason: overrideForm.reason.trim() || null }),
+      });
+      toast.success(mode === "grant" ? "Access granted." : mode === "block" ? "Access blocked." : "Override removed. Their normal plan applies again.");
+      setOverrideFor(null);
+      reload();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSavingOverride(false);
     }
   };
 
@@ -189,6 +234,14 @@ export default function PersonalNotesUsersCard() {
                     <TableCell>
                       <Badge variant={badge.variant}>{badge.label}</Badge>
                       {u.cancel_at_period_end && running && <p className="mt-1 text-xs text-muted-foreground">Set to end</p>}
+                      {OVERRIDE_BADGE[u.override_mode] && (
+                        <div className="mt-1">
+                          <Badge variant={OVERRIDE_BADGE[u.override_mode].variant}>{OVERRIDE_BADGE[u.override_mode].label}</Badge>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {u.override_until ? `Until ${format(new Date(u.override_until), "PP")}` : "No end date"}
+                          </p>
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="text-sm">
                       {u.current_period_end ? format(new Date(u.current_period_end), "PP") : "-"}
@@ -217,6 +270,9 @@ export default function PersonalNotesUsersCard() {
                               <Undo2 className="mr-2 h-3.5 w-3.5" /> Keep plan going
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuItem onClick={() => openOverride(u)}>
+                            <ShieldCheck className="mr-2 h-3.5 w-3.5" /> {u.override_mode ? "Change override" : "Override access"}
+                          </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem className="text-destructive" disabled={inChurch} onClick={() => removeAccount(u)}>
                             <Trash2 className="mr-2 h-3.5 w-3.5" /> {inChurch ? "In a church - can't delete here" : "Delete account"}
@@ -240,6 +296,77 @@ export default function PersonalNotesUsersCard() {
           </div>
         </div>
       </CardContent>
+
+      <Dialog open={!!overrideFor} onOpenChange={(open) => { if (!open && !savingOverride) setOverrideFor(null); }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Override access</DialogTitle>
+            <DialogDescription>
+              {overrideFor?.email}. This sits on top of their paid plan and does not change what they are charged.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <RadioGroup
+              value={overrideForm.mode}
+              onValueChange={(mode) => setOverrideForm((f) => ({ ...f, mode }))}
+              aria-label="Override"
+              className="space-y-2"
+            >
+              <div className="flex items-start gap-2">
+                <RadioGroupItem value="grant" id="override-grant" className="mt-1" />
+                <Label htmlFor="override-grant" className="font-normal">
+                  <span className="font-medium">Grant access</span>
+                  <span className="block text-sm text-muted-foreground">They can add and edit notes without a paid plan.</span>
+                </Label>
+              </div>
+              <div className="flex items-start gap-2">
+                <RadioGroupItem value="block" id="override-block" className="mt-1" />
+                <Label htmlFor="override-block" className="font-normal">
+                  <span className="font-medium">Block access</span>
+                  <span className="block text-sm text-muted-foreground">
+                    They can only read and delete their notes, even with a paid plan. A running plan keeps charging until it is ended.
+                  </span>
+                </Label>
+              </div>
+            </RadioGroup>
+            <div className="space-y-1">
+              <Label htmlFor="override-until">Last day (optional)</Label>
+              <Input
+                id="override-until"
+                type="date"
+                min={new Date().toISOString().slice(0, 10)}
+                value={overrideForm.expiresOn}
+                onChange={(e) => setOverrideForm((f) => ({ ...f, expiresOn: e.target.value }))}
+              />
+              <p className="text-xs text-muted-foreground">Leave empty to keep it until you remove it.</p>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="override-reason">Note for admins (optional)</Label>
+              <Textarea
+                id="override-reason"
+                rows={2}
+                maxLength={300}
+                value={overrideForm.reason}
+                onChange={(e) => setOverrideForm((f) => ({ ...f, reason: e.target.value }))}
+              />
+              <p className="text-xs text-muted-foreground">Only platform admins see this.</p>
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:justify-between">
+            {overrideFor?.override_mode ? (
+              <Button type="button" variant="outline" disabled={savingOverride} onClick={() => saveOverride("clear")}>
+                Remove override
+              </Button>
+            ) : <span />}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button type="button" variant="ghost" disabled={savingOverride} onClick={() => setOverrideFor(null)}>Cancel</Button>
+              <Button type="button" disabled={savingOverride} onClick={() => saveOverride(overrideForm.mode)}>
+                {savingOverride ? "Saving..." : overrideForm.mode === "block" ? "Block access" : "Grant access"}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

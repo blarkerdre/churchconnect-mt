@@ -1,17 +1,21 @@
 // Platform admins manage Personal Sermon Notes users (people with no church):
 // "refresh" (re-read the plan from Stripe), "cancel" (end at the paid-up date),
-// "resume" (undo that) and "delete" (stop any plan, then remove the account and its notes).
+// "resume" (undo that), "override" (grant or block access whatever the paid plan says, or remove
+// that) and "delete" (stop any plan, then remove the account and its notes).
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { syncPersonalNotes } from "../_shared/personal-notes.ts";
-import { deleteProblem, STOPPABLE } from "./rules.ts";
+import { deleteProblem, endOfDay, overrideProblem, STOPPABLE } from "./rules.ts";
 
 const Body = z.object({
-  action: z.enum(["refresh", "cancel", "resume", "delete"]),
+  action: z.enum(["refresh", "cancel", "resume", "delete", "override"]),
   user_id: z.string().uuid(),
-});
+  mode: z.enum(["grant", "block", "clear"]).optional(),
+  expires_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2027-01-31").nullable().optional(),
+  reason: z.string().trim().max(300).nullable().optional(),
+}).refine((b) => b.action !== "override" || !!b.mode, { path: ["mode"], message: "Choose grant, block or clear" });
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -35,6 +39,23 @@ Deno.serve(async (req) => {
     const parsed = Body.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: "Invalid request", fields: parsed.error.flatten().fieldErrors }, 400);
     const { action, user_id } = parsed.data;
+
+    // Overrides never touch Stripe: they sit beside the paid plan, so a payment update can't undo them.
+    if (action === "override") {
+      const mode = parsed.data.mode!;
+      const expiresAt = mode === "clear" ? null : endOfDay(parsed.data.expires_on);
+      const { data: person } = await db.auth.admin.getUserById(user_id);
+      if (!person?.user) return json({ error: "That account no longer exists." }, 404);
+      const problem = overrideProblem({ isSelf: user_id === caller.id, isSuperAdmin: await isSuper(user_id), mode, expiresAt });
+      if (problem) return json({ error: problem }, 400);
+      const { error } = mode === "clear"
+        ? await db.from("personal_note_overrides").delete().eq("user_id", user_id)
+        : await db.from("personal_note_overrides").upsert({
+          user_id, mode, expires_at: expiresAt, reason: parsed.data.reason || null, set_by: caller.id, updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+      if (error) throw new Error(error.message);
+      return json({ ok: true, override: mode === "clear" ? null : { mode, expires_at: expiresAt } });
+    }
 
     const { data: row } = await db.from("personal_note_subscriptions").select("*").eq("user_id", user_id).maybeSingle();
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
@@ -88,6 +109,7 @@ Deno.serve(async (req) => {
     }
 
     await db.from("personal_note_subscriptions").delete().eq("user_id", user_id);
+    await db.from("personal_note_overrides").delete().eq("user_id", user_id);
     await db.from("user_roles").delete().eq("user_id", user_id);
     const { error: deleteError } = await db.auth.admin.deleteUser(user_id);
     if (deleteError) {

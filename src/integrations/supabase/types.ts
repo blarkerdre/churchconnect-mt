@@ -4619,6 +4619,37 @@ export type Database = {
           },
         ]
       }
+      personal_note_overrides: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          mode: string
+          reason: string | null
+          set_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          mode: string
+          reason?: string | null
+          set_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          mode?: string
+          reason?: string | null
+          set_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       personal_note_subscriptions: {
         Row: {
           cancel_at_period_end: boolean
@@ -8707,6 +8738,9 @@ export type Database = {
           full_name: string
           has_billing_account: boolean
           note_count: number
+          override_mode: string
+          override_reason: string
+          override_until: string
           plan_state: string
           signed_up_at: string
           total_count: number

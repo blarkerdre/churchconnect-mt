@@ -57,6 +57,10 @@ export default function PersonalNotes() {
   const church = tenantMemberships?.[0]?.tenants || null;
   const isSuperAdmin = (roles || []).includes("super_admin");
   const active = !!status?.active;
+  // A platform admin can give access without a paid plan ("grant") or pause it ("block").
+  const override = status?.override?.mode || null;
+  const overrideUntil = status?.override?.expires_at || null;
+  const planActive = status?.plan_active ?? active;
   const canWrite = active || !!church || isSuperAdmin;
   const plan = status?.plan;
   const sub = status?.subscription;
@@ -97,13 +101,13 @@ export default function PersonalNotes() {
             <AlertDescription className="space-y-2">
               <p>
                 Your notes and folders have come with you, and Sermon Notes is included with your church.
-                {active && " You no longer need your personal plan, so you can cancel it whenever you like."}
+                {planActive && " You no longer need your personal plan, so you can cancel it whenever you like."}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" asChild>
                   <Link to={`/t/${church.slug}/sermon-notes`}>Open my church</Link>
                 </Button>
-                {active && (
+                {planActive && (
                   <Button size="sm" variant="outline" onClick={() => go("portal")} disabled={!!busy}>
                     Cancel personal plan
                   </Button>
@@ -120,6 +124,34 @@ export default function PersonalNotes() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">We couldn't check your plan just now.</p>
               <Button size="sm" variant="outline" onClick={() => refetch()}>Try again</Button>
+            </div>
+          ) : override === "block" && !church ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-2 font-semibold">
+                  <Lock className="h-4 w-4" /> Your access has been paused by an administrator
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Your notes are safe and you can still read them, but you can't add or edit notes
+                  {overrideUntil ? ` until after ${format(new Date(overrideUntil), "PPP")}` : " for now"}.
+                </p>
+              </div>
+              {status?.has_billing_account && (
+                <Button size="sm" variant="outline" onClick={() => go("portal")} disabled={!!busy}>
+                  <CreditCard className="mr-1 h-4 w-4" /> Manage plan
+                </Button>
+              )}
+            </div>
+          ) : active && override === "grant" && !planActive ? (
+            <div>
+              <p className="flex items-center gap-2 font-semibold">
+                Personal access <Badge>Given by an administrator</Badge>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {overrideUntil
+                  ? `You can add and edit notes without paying until ${format(new Date(overrideUntil), "PPP")}.`
+                  : "You can add and edit notes without paying."}
+              </p>
             </div>
           ) : active ? (
             <div className="flex flex-wrap items-center justify-between gap-3">

@@ -4,7 +4,7 @@ import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
-import { personalNotesActive, syncPersonalNotes } from "../_shared/personal-notes.ts";
+import { overrideInEffect, personalNotesAccess, personalNotesActive, syncPersonalNotes } from "../_shared/personal-notes.ts";
 
 const Body = z.object({ action: z.enum(["status", "checkout", "portal"]) });
 
@@ -38,12 +38,18 @@ Deno.serve(async (req) => {
     const { data: plan } = await db.from("personal_notes_plan")
       .select("is_enabled, amount_minor, currency, billing_interval, trial_days").eq("id", true).maybeSingle();
     let row = await syncPersonalNotes(db, stripe, user.id);
-    const active = personalNotesActive(row);
+    const { data: overrideRow } = await db.from("personal_note_overrides").select("mode, expires_at").eq("user_id", user.id).maybeSingle();
+    const override = overrideInEffect(overrideRow);
+    const planActive = personalNotesActive(row);
+    const active = personalNotesAccess(row, overrideRow);
 
     if (action === "status") {
       return json({
         plan,
         active,
+        plan_active: planActive,
+        // The admin's note about why is never sent to the person.
+        override: override ? { mode: override, expires_at: overrideRow?.expires_at || null } : null,
         subscription: row ? { status: row.status, current_period_end: row.current_period_end, cancel_at_period_end: row.cancel_at_period_end } : null,
         has_billing_account: !!row?.stripe_customer_id,
       });
@@ -61,7 +67,8 @@ Deno.serve(async (req) => {
     // checkout
     if (!plan?.is_enabled) return json({ error: "Personal Sermon Notes is not open for new subscribers right now." }, 403);
     if (!user.email_confirmed_at) return json({ error: "Please confirm your email address first." }, 403);
-    if (active || ["past_due", "unpaid", "incomplete"].includes(row?.status || "")) {
+    if (override === "block") return json({ error: "An administrator has paused your personal plan, so you can't subscribe right now." }, 403);
+    if (planActive || ["past_due", "unpaid", "incomplete"].includes(row?.status || "")) {
       return json({ error: "You already have a personal plan. Use Manage plan instead." }, 409);
     }
 
