@@ -72,6 +72,11 @@ export default function LandingPage() {
                 Get Started Free <ArrowRight className="ml-1 h-4 w-4" />
               </Link>
             </Button>
+            <Button size="lg" className="w-full sm:w-auto text-base bg-accent text-accent-foreground hover:bg-accent/90" asChild>
+              <a href="#personal-notes">
+                <BookOpen className="mr-1 h-4 w-4" aria-hidden="true" /> Personal Sermon Notes
+              </a>
+            </Button>
             <Button size="lg" className="w-full sm:w-auto text-base bg-white text-gray-900 hover:bg-white/90" asChild>
               <Link to="/auth">Sign In</Link>
             </Button>
