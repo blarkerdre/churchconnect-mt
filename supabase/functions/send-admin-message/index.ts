@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
     const roles = (roleRows || []).map((r: any) => String(r.role))
     const allowed = roles.some((r) => ['owner', 'admin'].includes(r))
     if (!allowed) {
-      const { data: isSuper } = await admin.rpc('is_super_admin', { _user_id: userId })
+      const { data: isSuper } = await admin.rpc('has_role', { _user_id: userId, _role: 'super_admin' })
       if (!isSuper) return json({ error: 'Forbidden' }, 403)
     }
   }
@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
   // Suspended churches can't send (super-admins excepted).
   let callerSuper = false
   if (userId) {
-    const { data: sup } = await admin.rpc('is_super_admin', { _user_id: userId })
+    const { data: sup } = await admin.rpc('has_role', { _user_id: userId, _role: 'super_admin' })
     callerSuper = sup === true
   }
   if (!callerSuper && (await tenantSuspended(admin, tenantId))) {
