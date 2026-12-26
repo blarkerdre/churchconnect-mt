@@ -51,3 +51,10 @@ Real verification codes, confirmation emails and texts still need the owner's de
 - [x] Deploy, test recipients/privacy/delivery guards, and verify trigger wiring.
 
 Real email/text delivery awaits an owner test with contacts they control; no real follow-up notices were sent during checks.
+
+# Personal Sermon Notes (people without a church)
+- [ ] Personal sign-up, sign-in landing and notes area for accounts with no church.
+- [ ] Paid monthly plan through Stripe; notes become read-only when the plan lapses.
+- [ ] Platform admin sets the price (and trial length) in Tenant Admin → Pricing.
+- [ ] Personal notes and folders stay with the person after they join a church.
+- [ ] Tests, rolled-back database trial and preview check.
