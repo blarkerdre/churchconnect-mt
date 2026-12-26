@@ -60,3 +60,8 @@ Real email/text delivery awaits an owner test with contacts they control; no rea
 - [x] Tests, rolled-back database trial and preview check.
 
 The plan is switched off until the owner sets the price and turns it on. Real sign-up, payment, renewal and cancellation have not been tried (no real charge was made); the no-church view was checked by a rolled-back database trial, not in the browser.
+
+# Personal Sermon Notes: gaps
+- [x] Show/hide password button on the `/notes` sign-up page.
+- [x] Tenant Admin → Personal Notes: list of personal users with plan state; check plan again, end plan, keep plan going, delete account (password confirmed).
+- [x] Expired plan: can read, print and delete notes; add, edit, move, new folder and rename folder are hidden (owner's choice: deleting stays allowed).

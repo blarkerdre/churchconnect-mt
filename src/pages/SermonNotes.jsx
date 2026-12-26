@@ -318,6 +318,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
           folderLabels={folderLabels}
           selectedFolder={selectedFolder}
           onSelectFolder={setSelectedFolder}
+          readOnly={readOnly}
         />
 
         <div className="flex-1 min-w-0 space-y-4">
@@ -369,7 +370,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
                 {allFilteredSelected ? "Clear" : "Select all"}
               </Button>
               <div className="flex-1" />
-              <DropdownMenu>
+              {!readOnly && <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button size="sm" variant="outline" disabled={selectedCount === 0}>
                     <FolderInput className="h-3.5 w-3.5 mr-1" /> Move to
@@ -387,7 +388,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
-              </DropdownMenu>
+              </DropdownMenu>}
               <Button
                 size="sm"
                 variant="destructive"
@@ -462,14 +463,14 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
                                 <DropdownMenuItem onClick={() => setViewNote(n)}>
                                   <Maximize className="h-3.5 w-3.5 mr-2" /> View full screen
                                 </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuLabel>Move to folder</DropdownMenuLabel>
+                                {!readOnly && <DropdownMenuSeparator />}
+                                {!readOnly && <DropdownMenuLabel>Move to folder</DropdownMenuLabel>}
 
-                                <DropdownMenuItem onClick={() => handleMoveToFolder(n.id, null)}>
+                                {!readOnly && <DropdownMenuItem onClick={() => handleMoveToFolder(n.id, null)}>
                                   <Inbox className="h-3.5 w-3.5 mr-2" /> Unfiled
-                                </DropdownMenuItem>
-                                {folders.length > 0 && <DropdownMenuSeparator />}
-                                {folders.map((f) => (
+                                </DropdownMenuItem>}
+                                {!readOnly && folders.length > 0 && <DropdownMenuSeparator />}
+                                {!readOnly && folders.map((f) => (
                                   <DropdownMenuItem
                                     key={f.id}
                                     disabled={f.id === n.folder_id}

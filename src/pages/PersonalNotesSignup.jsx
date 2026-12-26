@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BookOpen, CheckCircle2, FolderOpen, Printer, Church } from "lucide-react";
+import { BookOpen, CheckCircle2, FolderOpen, Printer, Church, Eye, EyeOff } from "lucide-react";
 import { formatPlanPrice } from "@/lib/personal-notes";
 
 const POINTS = [
@@ -24,6 +24,7 @@ export default function PersonalNotesSignup({ embedded = false }) {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [problem, setProblem] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const { data: plan, isLoading, isError } = useQuery({
     queryKey: ["personal-notes-plan"],
@@ -136,7 +137,18 @@ export default function PersonalNotesSignup({ embedded = false }) {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="pn-password">Password</Label>
-                  <Input id="pn-password" type="password" value={form.password} onChange={(e) => update("password", e.target.value)} required minLength={8} />
+                  <div className="relative">
+                    <Input id="pn-password" type={showPassword ? "text" : "password"} value={form.password} onChange={(e) => update("password", e.target.value)} required minLength={8} className="pr-10" autoComplete="new-password" />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                   <p className="text-xs text-muted-foreground">At least 8 characters.</p>
                 </div>
                 {problem && <Alert variant="destructive"><AlertDescription>{problem}</AlertDescription></Alert>}

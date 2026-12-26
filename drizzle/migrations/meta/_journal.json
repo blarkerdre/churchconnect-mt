@@ -624,6 +624,20 @@
       "when": 1798282664642,
       "tag": "0088_personal_sermon_notes_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798325649996,
+      "tag": "0089_personal_notes_admin_user_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798325764482,
+      "tag": "0090_personal_notes_admin_user_list_exclude_pending_church",
+      "breakpoints": true
     }
   ]
 }

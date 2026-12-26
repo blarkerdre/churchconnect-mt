@@ -8691,6 +8691,28 @@ export type Database = {
         Args: { _delta: number; _tenant_id: string }
         Returns: number
       }
+      admin_personal_notes_users: {
+        Args: {
+          _limit?: number
+          _offset?: number
+          _search?: string
+          _state?: string
+        }
+        Returns: {
+          cancel_at_period_end: boolean
+          church_names: string[]
+          current_period_end: string
+          email: string
+          email_confirmed: boolean
+          full_name: string
+          has_billing_account: boolean
+          note_count: number
+          plan_state: string
+          signed_up_at: string
+          total_count: number
+          user_id: string
+        }[]
+      }
       altar_ministry_user_ids: {
         Args: { _tenant_id: string }
         Returns: string[]

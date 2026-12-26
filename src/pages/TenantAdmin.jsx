@@ -37,6 +37,7 @@ import TrustpilotReviewsManager from "@/components/settings/TrustpilotReviewsMan
 import PlatformUsersTab from "@/components/tenants/PlatformUsersTab";
 import PricingTab from "@/components/tenants/PricingTab";
 import PersonalNotesPlanCard from "@/components/tenants/PersonalNotesPlanCard";
+import PersonalNotesUsersCard from "@/components/tenants/PersonalNotesUsersCard";
 import SLATemplateAdmin from "@/components/tenants/SLATemplateAdmin";
 
 import { FEATURE_MODULES } from "@/lib/feature-modules";
@@ -457,6 +458,7 @@ export default function TenantAdmin() {
          <TabsTrigger className="whitespace-nowrap" data-tour="ta-tenants" value="tenants">Tenants</TabsTrigger>
          <TabsTrigger className="whitespace-nowrap" value="platform-users"><Users2 className="h-3.5 w-3.5 mr-1" />Platform Users</TabsTrigger>
          <TabsTrigger className="whitespace-nowrap" data-tour="ta-billing" value="pricing"><BarChart3 className="h-3.5 w-3.5 mr-1" />Pricing</TabsTrigger>
+         <TabsTrigger className="whitespace-nowrap" value="personal-notes"><Users2 className="h-3.5 w-3.5 mr-1" />Personal Notes</TabsTrigger>
          <TabsTrigger className="whitespace-nowrap" value="analytics"><BarChart3 className="h-3.5 w-3.5 mr-1" />Analytics</TabsTrigger>
          <TabsTrigger className="whitespace-nowrap" data-tour="ta-integrations" value="integrations"><Link className="h-3.5 w-3.5 mr-1" />Integrations</TabsTrigger>
          <TabsTrigger className="whitespace-nowrap" value="sla"><FileSignature className="h-3.5 w-3.5 mr-1" />SLA</TabsTrigger>
@@ -726,6 +728,10 @@ export default function TenantAdmin() {
 
         <TabsContent value="platform-users">
           <PlatformUsersTab />
+        </TabsContent>
+
+        <TabsContent value="personal-notes">
+          <PersonalNotesUsersCard />
         </TabsContent>
 
         <TabsContent value="pricing">

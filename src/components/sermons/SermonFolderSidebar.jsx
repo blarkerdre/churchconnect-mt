@@ -21,6 +21,7 @@ export default function SermonFolderSidebar({
   folderLabels = {},
   selectedFolder,
   onSelectFolder,
+  readOnly = false,
 }) {
   const confirmDelete = useConfirmDelete();
   const { user } = useAuth();
@@ -157,14 +158,15 @@ export default function SermonFolderSidebar({
           counts[f.id] || 0,
           () => onSelectFolder(f.id),
           <div className="hidden group-hover:flex items-center gap-0.5 ml-1 shrink-0">
-            <Button
+            {!readOnly && <Button
               size="icon"
               variant="ghost"
               className="h-6 w-6"
+              aria-label="Rename folder"
               onClick={(e) => { e.stopPropagation(); setEditingId(f.id); setEditName(f.name); }}
             >
               <Pencil className="h-3 w-3" />
-            </Button>
+            </Button>}
             <Button
               size="icon"
               variant="ghost"
@@ -177,7 +179,7 @@ export default function SermonFolderSidebar({
         );
       })}
 
-      {creating ? (
+      {readOnly ? null : creating ? (
         <div className="flex items-center gap-1 px-1.5 py-1">
           <Input
             placeholder="Folder name"
