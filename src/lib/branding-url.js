@@ -16,7 +16,7 @@ export async function resolveBrandingUrl(url) {
   try {
     const { data } = await supabase.storage
       .from("church-documents")
-      .createSignedUrl(path, 60 * 60);
+      .createSignedUrl(path, 5 * 60); // short-lived: the page loads the image straight away
     return data?.signedUrl || url;
   } catch {
     return url;

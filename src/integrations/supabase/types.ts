@@ -2336,6 +2336,42 @@ export type Database = {
           },
         ]
       }
+      exam_marking_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string
+          id: string
+          subject_id: string | null
+          tenant_id: string
+          training_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by: string
+          id?: string
+          subject_id?: string | null
+          tenant_id: string
+          training_type?: string | null
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string
+          id?: string
+          subject_id?: string | null
+          tenant_id?: string
+          training_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_marking_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exam_question_answers: {
         Row: {
           correct_answer: string
@@ -9841,6 +9877,10 @@ export type Database = {
       }
       set_billing_bank_details: { Args: { _text: string }; Returns: undefined }
       sms_cycle_start_for: { Args: { _tenant_id: string }; Returns: string }
+      sms_media_uploaded_by: {
+        Args: { _path: string; _user_id: string }
+        Returns: boolean
+      }
       sms_unit_price_for_tenant: {
         Args: { _tenant_id: string }
         Returns: number

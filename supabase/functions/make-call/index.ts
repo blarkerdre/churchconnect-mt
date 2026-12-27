@@ -2,7 +2,7 @@ import { loadTenantPhoneSet, isTenantPhone } from "../_shared/tenant-phones.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validateOutboundUrl, validateMethod } from "../_shared/url-validator.ts";
 import { bridgeTwiml, normalizeCallNumber } from "../_shared/call-bridge.ts";
-import { tenantSuspended, featureDisabled, NON_ADMIN_DAILY_CALL_LIMIT, callsByCallerLastDay } from "../_shared/sender-guard.ts";
+import { tenantSuspended, featureDisabled, NON_ADMIN_DAILY_CALL_LIMIT, ADMIN_DAILY_CALL_LIMIT, premiumRateNumber, callsByCallerLastDay } from "../_shared/sender-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -129,6 +129,17 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Church admins are bounded too, so one login can't run up calls without end.
+    if (isAdmin && !isSuper) {
+      const made = await callsByCallerLastDay(serviceClient, user.id, tenant_id);
+      if (made >= ADMIN_DAILY_CALL_LIMIT) {
+        return new Response(JSON.stringify({ error: `You've reached today's limit of ${ADMIN_DAILY_CALL_LIMIT} calls. Try again tomorrow.` }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // Call-minute allowance: 0 = unlimited; otherwise need unused minutes or prepaid balance.
     const { data: tq } = await serviceClient.from("tenants")
       .select("call_minutes_limit_monthly, call_minutes_balance").eq("id", tenant_id).maybeSingle();
@@ -149,6 +160,14 @@ Deno.serve(async (req) => {
     if (!phone.startsWith("+")) phone = "+" + phone;
     if (!/^\+[1-9]\d{6,14}$/.test(phone)) {
       return new Response(JSON.stringify({ error: "Invalid phone number format" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Premium-rate and special-service numbers are never called, whoever saved them.
+    if (premiumRateNumber(phone)) {
+      return new Response(JSON.stringify({ error: "Premium-rate and special-service numbers can't be called from the app." }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

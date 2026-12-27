@@ -76,6 +76,27 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Nobody earns a result from an exam whose questions, answers, points or
+    // pass mark they set up or changed themselves.
+    {
+      let changedQ = adminClient
+        .from("exam_marking_changes")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", member.tenant_id)
+        .eq("changed_by", user.id);
+      changedQ = subject_id
+        ? changedQ.eq("subject_id", subject_id)
+        : changedQ.is("subject_id", null).eq("training_type", String(training_type));
+      const { count: ownChanges, error: changeErr } = await changedQ;
+      if (changeErr) throw changeErr;
+      if ((ownChanges || 0) > 0) {
+        return new Response(JSON.stringify({ error: "You set up or changed the questions, answers or pass mark for this exam, so you can't take it on your own account. Ask another administrator to record your result." }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // Fetch questions (without correct_answer) and answer keys separately.
     // correct_answer column is access-restricted; the answer key lives in
     // exam_question_answers and is only readable via service role / admins.

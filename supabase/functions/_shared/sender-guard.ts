@@ -194,6 +194,15 @@ export async function followupSmsLastDay(serviceClient: any, followupId: string,
 /** How many phone calls a non-admin may place in 24 hours. */
 export const NON_ADMIN_DAILY_CALL_LIMIT = 50;
 
+/** How many phone calls a church admin may place in 24 hours. */
+export const ADMIN_DAILY_CALL_LIMIT = 200;
+
+/** True for premium-rate, personal-number and special-service destinations (E.164). */
+export function premiumRateNumber(e164: string): boolean {
+  const p = String(e164 || "").replace(/[^\d+]/g, "");
+  return /^\+44(9|70|76(?!24)|84|87)/.test(p) || /^\+1(900|976)/.test(p) || /^\+1\d{3}976/.test(p);
+}
+
 /** Calls this person placed for this church in the last 24 hours. */
 // deno-lint-ignore no-explicit-any
 export async function callsByCallerLastDay(serviceClient: any, callerId: string, tenantId: string): Promise<number> {
