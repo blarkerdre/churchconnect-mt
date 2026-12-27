@@ -100,3 +100,8 @@ Checked: 205 automated tests pass; desktop and phone display sample member photo
 - [x] Run tour regression tests and desktop/phone browser checks (221 automated checks pass).
 
 Checked the church-page guides using in-app navigation as the platform admin, My Profile with sample member data, and Personal Notes with a mocked active plan. Completion/replay writes were mocked; no real tour history, member data or payments changed. Ordinary-member and no-church subscriber accounts were not opened; role/access filtering is covered by tests. A pre-existing list-key warning on User Management remains outside this tour-only change.
+
+# Landing page refresh
+- [x] Refresh and consolidate features, add how-it-works and closing sections; keep personal sign-up dedicated and no pricing section.
+- [x] Optimise logo, phone navigation and buttons; update title and share descriptions.
+- [ ] Check desktop and phone appearance, navigation, metadata and automated regressions.
