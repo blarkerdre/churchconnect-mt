@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,9 @@ import { format } from "date-fns";
 export default function PreteensCheckinLanding() {
   const { tenantSlug } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawKey = searchParams.get("k") || "";
+  const linkKey = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawKey) ? rawKey : null;
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState([]);
 
@@ -16,7 +19,7 @@ export default function PreteensCheckinLanding() {
     let active = true;
     (async () => {
       setLoading(true);
-      const { data } = await supabase.rpc("list_open_preteen_sessions", { _tenant_slug: tenantSlug });
+      const { data } = await supabase.rpc("list_open_preteen_sessions", { _tenant_slug: tenantSlug, _link_key: linkKey });
       if (!active) return;
       const list = data || [];
       setSessions(list);
@@ -26,7 +29,7 @@ export default function PreteensCheckinLanding() {
       }
     })();
     return () => { active = false; };
-  }, [tenantSlug, navigate]);
+  }, [tenantSlug, navigate, linkKey]);
 
   if (loading) {
     return (

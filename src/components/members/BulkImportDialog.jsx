@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/use-toast";
 import { normalizePhone } from "@/lib/phone-utils";
 import { useTenantQuery } from "@/hooks/useTenantQuery";
+import { useConfirmDelete } from "@/components/shared/DeleteConfirmProvider";
 
 const EXPECTED_COLUMNS = [
   "first_name", "last_name", "email", "phone", "gender",
@@ -80,6 +81,7 @@ export default function BulkImportDialog({ open, onOpenChange, onComplete }) {
   const [results, setResults] = useState({ created: 0, updated: 0, skipped: 0 });
   const fileRef = useRef(null);
   const { tenantId, withTenant, scopeQuery } = useTenantQuery();
+  const confirmPassword = useConfirmDelete();
 
   const reset = () => {
     setStep("upload");
@@ -110,6 +112,14 @@ export default function BulkImportDialog({ open, onOpenChange, onComplete }) {
   const validRows = parsedRows.filter((_, i) => !rowErrors.find(e => e.row === i + 2));
 
   const handleImport = async () => {
+    // Updating existing members' details needs a freshly typed password
+    // (the database refuses the change without one).
+    const confirmed = await confirmPassword({
+      title: "Import members",
+      description: "Re-enter your account password to import. Rows that match an existing member by email will update that member's details.",
+      confirmLabel: "Import",
+    });
+    if (!confirmed) return;
     setStep("importing");
     let created = 0, updated = 0, skipped = 0;
 

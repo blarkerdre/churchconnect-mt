@@ -9,7 +9,6 @@ import { money } from "@/lib/money";
 import { ArrowLeft, Download, Phone } from "lucide-react";
 import { format } from "date-fns";
 
-const FAILED = new Set(["failed", "busy", "no-answer", "canceled", "cancelled", "error"]);
 
 export default function CallUsageReport() {
   const { tenantSlug } = useParams();
@@ -26,9 +25,11 @@ export default function CallUsageReport() {
       const { data: used } = await supabase.rpc("call_minutes_used", { _tenant_id: tenantId });
       const now = new Date();
       const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
-      const { data: rows } = await supabase.from("call_log")
-        .select("status, delivery_status, duration_seconds, billable_minutes, created_at")
-        .eq("tenant_id", tenantId).gte("created_at", start.toISOString()).limit(50000);
+      // Monthly totals only - the report never reads individual call records.
+      const { data: rows, error: rowsError } = await supabase.rpc("call_usage_monthly", {
+        _tenant_id: tenantId, _since: start.toISOString(),
+      });
+      if (rowsError) throw rowsError;
       const { data: topups } = await supabase.from("call_minute_topups")
         .select("id, minutes, amount, currency, status, created_at")
         .eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(10);
@@ -39,14 +40,13 @@ export default function CallUsageReport() {
       }
       const byKey = Object.fromEntries(months.map(m => [m.key, m]));
       for (const r of rows || []) {
-        const m = byKey[String(r.created_at).slice(0, 7)];
+        const m = byKey[r.month_key];
         if (!m) continue;
-        m.calls++;
-        const st = String(r.delivery_status || r.status || "").toLowerCase();
-        if (FAILED.has(st)) m.failed++;
-        else if ((r.duration_seconds || 0) > 0) m.connected++;
-        m.minutes += r.billable_minutes || 0;
-        m.seconds += r.duration_seconds || 0;
+        m.calls = Number(r.calls || 0);
+        m.failed = Number(r.failed || 0);
+        m.connected = Number(r.connected || 0);
+        m.minutes = Number(r.minutes || 0);
+        m.seconds = Number(r.seconds || 0);
       }
       return { t, used: Number(used || 0), months, topups: topups || [] };
     },

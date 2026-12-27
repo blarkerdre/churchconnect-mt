@@ -2,6 +2,7 @@ import { resolveSmsFrom } from "../_shared/sms-sender.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { checkSmsQuota } from "../_shared/sms-quota.ts";
 import { sendRawManagedEmail } from "../_shared/managed-email.ts";
+import { passengerNoticeLimitReached } from "./rules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -423,6 +424,21 @@ Deno.serve(async (req) => {
         : `Transport Booking Assigned to You`;
 
     for (const userId of userIds) {
+      // A passenger gets each kind of update about a booking once a day (route
+      // updates up to three times), so re-saving a status cannot bombard them.
+      if (passengerMode && booking_id) {
+        const title = psPreset?.heading || "Transport Booking Update";
+        const { count: already } = await supabase
+          .from("notifications").select("id", { count: "exact", head: true })
+          .eq("user_id", userId).eq("tenant_id", tenant_id)
+          .eq("reference_type", "transport").eq("reference_id", String(booking_id))
+          .eq("title", title)
+          .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+        if (passengerNoticeLimitReached(passengerStatus, already ?? 0)) {
+          console.log("[notify-transport-booking] repeat passenger notice skipped");
+          continue;
+        }
+      }
       // Get contact info
       const { data: memberRow } = await supabase
         .from("members").select("phone, email, first_name")

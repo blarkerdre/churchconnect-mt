@@ -8711,6 +8711,36 @@ export type Database = {
           },
         ]
       }
+      youth_checkin_link_keys: {
+        Row: {
+          created_at: string
+          kind: string
+          link_key: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          link_key?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          link_key?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "youth_checkin_link_keys_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -8849,6 +8879,17 @@ export type Database = {
         Returns: number
       }
       call_minutes_used: { Args: { _tenant_id: string }; Returns: number }
+      call_usage_monthly: {
+        Args: { _since: string; _tenant_id: string }
+        Returns: {
+          calls: number
+          connected: number
+          failed: number
+          minutes: number
+          month_key: string
+          seconds: number
+        }[]
+      }
       can_admin_member_photo_folder: {
         Args: { _folder: string }
         Returns: boolean
@@ -9510,7 +9551,7 @@ export type Database = {
         }[]
       }
       list_open_preteen_sessions: {
-        Args: { _tenant_slug: string }
+        Args: { _link_key?: string; _tenant_slug: string }
         Returns: {
           id: string
           qr_token: string
@@ -9520,7 +9561,7 @@ export type Database = {
         }[]
       }
       list_open_teen_sessions: {
-        Args: { _tenant_slug: string }
+        Args: { _link_key?: string; _tenant_slug: string }
         Returns: {
           id: string
           qr_token: string
@@ -10122,6 +10163,10 @@ export type Database = {
           _tenant_id: string
         }
         Returns: undefined
+      }
+      youth_checkin_link_key: {
+        Args: { _kind: string; _tenant_id: string }
+        Returns: string
       }
     }
     Enums: {

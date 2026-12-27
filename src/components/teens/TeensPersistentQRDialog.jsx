@@ -1,4 +1,6 @@
 import React, { useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import TenantDialogHeader from "@/components/ui/TenantDialogHeader";
@@ -12,8 +14,21 @@ export default function TeensPersistentQRDialog({ open, onOpenChange }) {
   const { currentTenant, tenantSlug } = useTenant();
   const qrRef = useRef();
 
-  const url = tenantSlug
-    ? `${window.location.origin}/t/${tenantSlug}/teens/checkin`
+  // The permanent code carries a private key, so the church address alone
+  // cannot be used to reach the check-in list.
+  const tenantId = currentTenant?.id;
+  const { data: linkKey, isError: keyError } = useQuery({
+    queryKey: ["youth-checkin-link-key", "teens", tenantId],
+    enabled: open && !!tenantId,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("youth_checkin_link_key", { _tenant_id: tenantId, _kind: "teens" });
+      if (error) throw error;
+      return data;
+    },
+  });
+  const url = tenantSlug && linkKey
+    ? `${window.location.origin}/t/${tenantSlug}/teens/checkin?k=${linkKey}`
     : "";
   const churchName = currentTenant?.name || "Church";
   const label = `${churchName} - Teens Attendance`;
@@ -61,6 +76,11 @@ export default function TeensPersistentQRDialog({ open, onOpenChange }) {
           <div ref={qrRef} className="flex justify-center p-6 bg-white rounded-xl border border-border">
             {url ? <QRCodeSVG value={url} size={240} level="H" includeMargin /> : null}
           </div>
+          {keyError && (
+            <p className="text-xs text-destructive text-center" role="alert">
+              The check-in code could not be loaded. Please close this and try again.
+            </p>
+          )}
           <p className="text-xs text-muted-foreground text-center">
             One code for every session. When a session is open, scanners are taken straight to check-in.
             When multiple are open, teens pick from a list. When none are open, they see a friendly notice.

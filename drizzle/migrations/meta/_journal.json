@@ -680,6 +680,13 @@
       "when": 1798338366744,
       "tag": "0096_security_batch_six_exam_integrity_and_record_pinning",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798380413144,
+      "tag": "0097_security_batch_seven_checkin_links_and_password_rules",
+      "breakpoints": true
     }
   ]
 }
