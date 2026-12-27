@@ -322,6 +322,10 @@ export default function CertificateTemplateSettings() {
   const escapeXml = (str) => str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
   const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
   const safeColor = (val, fallback) => (typeof val === "string" && HEX_COLOR_RE.test(val.trim()) ? val.trim() : fallback);
+  const safePos = (val, fallback) => {
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 && n <= 1000 ? n : fallback;
+  };
 
   const generatePreviewSvg = () => {
     const memberName = "John Doe";
@@ -331,8 +335,9 @@ export default function CertificateTemplateSettings() {
     const churchName = form.church_name || "Winners Chapel International Cardiff";
     const sigName = form.signatory_name || "";
     const sigTitle = form.signatory_title || "";
+    const sigY = safePos(form.text_positions?.signatory_y, 500);
     const signatureImage = signaturePreviewUrl
-      ? `<image href="${escapeXml(signaturePreviewUrl)}" x="341" y="${(form.text_positions?.signatory_y || 500) - 75}" width="160" height="50" preserveAspectRatio="xMidYMax meet"/>`
+      ? `<image href="${escapeXml(signaturePreviewUrl)}" x="341" y="${sigY - 75}" width="160" height="50" preserveAspectRatio="xMidYMax meet"/>`
       : "";
     const bgColor = safeColor(form.background_color, "#1a2d4d");
     const accentColor = safeColor(form.accent_color, "#c5a028");
@@ -340,15 +345,14 @@ export default function CertificateTemplateSettings() {
     const customMessage = form.custom_message || "This is to certify that the above named has successfully completed";
 
     if (form.background_image_url && previewUrl) {
-      const nameY = form.text_positions?.name_y || 280;
-      const trainingY = form.text_positions?.training_y || 340;
-      const dateY = form.text_positions?.date_y || 380;
-      const sigY = form.text_positions?.signatory_y || 500;
+      const nameY = safePos(form.text_positions?.name_y, 280);
+      const trainingY = safePos(form.text_positions?.training_y, 340);
+      const dateY = safePos(form.text_positions?.date_y, 380);
       const certNumY = dateY + 25;
 
       return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="842" height="595" viewBox="0 0 842 595">
   <defs><style>@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&amp;family=Inter:wght@400;500;600&amp;display=swap');</style></defs>
-  <image href="${previewUrl}" width="842" height="595" preserveAspectRatio="xMidYMid slice"/>
+  <image href="${escapeXml(previewUrl)}" width="842" height="595" preserveAspectRatio="xMidYMid slice"/>
   <text x="421" y="${nameY}" text-anchor="middle" font-family="Playfair Display, serif" font-weight="700" font-size="32" fill="${textColor}" stroke="rgba(255,255,255,0.35)" stroke-width="0.6" paint-order="stroke">${escapeXml(memberName)}</text>
   <text x="421" y="${trainingY}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="18" fill="${textColor}">${escapeXml(trainingType)}</text>
   <text x="421" y="${dateY}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="400" font-size="13" fill="${textColor}" opacity="0.75">Completed on ${formattedDate}</text>

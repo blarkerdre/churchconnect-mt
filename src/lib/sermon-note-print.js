@@ -1,6 +1,7 @@
 // Print / PDF export for sermon notes.
 // Builds a clean print document in a hidden iframe and triggers the browser
 // print dialog (where the user can choose "Save as PDF").
+import DOMPurify from "dompurify";
 import { toImageDataUrl } from "@/lib/logo-data-url";
 
 export function escHtml(str) {
@@ -12,70 +13,43 @@ export function escHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-const ALLOWED_TAGS = new Set([
-  "P", "BR", "STRONG", "B", "EM", "I", "U", "S", "SPAN", "DIV",
-  "H1", "H2", "H3", "H4", "UL", "OL", "LI", "BLOCKQUOTE", "CODE", "PRE",
-  "HR", "IMG", "A", "MARK", "SUP", "SUB",
-]);
+const PRINT_ALLOWED_TAGS = [
+  "p", "br", "strong", "b", "em", "i", "u", "s", "span", "div",
+  "h1", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "code", "pre",
+  "hr", "img", "a", "mark", "sup", "sub",
+];
 
 /**
  * Whitelist-scrub note HTML for printing: drop unknown tags, all event
- * handlers, and non-http(s)/data URLs. Bible references become plain text.
+ * handlers, inline styles, and unsafe URLs via DOMPurify. Bible references
+ * become plain text.
  */
 export function sanitizeNoteHtml(html) {
   if (typeof document === "undefined") return "";
+  const clean = DOMPurify.sanitize(String(html || ""), {
+    ALLOWED_TAGS: PRINT_ALLOWED_TAGS,
+    ALLOWED_ATTR: ["src", "href", "alt", "colspan", "rowspan", "class"],
+    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|#)/i,
+  });
   const root = document.createElement("div");
-  root.innerHTML = String(html || "");
+  root.innerHTML = clean;
 
-  const walk = (node) => {
-    Array.from(node.childNodes).forEach((child) => {
-      if (child.nodeType === Node.COMMENT_NODE) {
-        child.remove();
-        return;
-      }
-      if (child.nodeType !== Node.ELEMENT_NODE) return;
+  // Block SVG or non-raster data URLs on images (DOMPurify allows data: on <img> by default).
+  root.querySelectorAll("img").forEach((img) => {
+    const src = (img.getAttribute("src") || "").trim();
+    if (src && !/^(?:https?:\/\/|data:image\/(?:png|jpeg|jpg|webp|gif);base64,)/i.test(src)) {
+      img.removeAttribute("src");
+    }
+  });
 
-      const tag = child.tagName;
-      if (!ALLOWED_TAGS.has(tag)) {
-        // Keep the text content, drop the element wrapper.
-        const frag = document.createDocumentFragment();
-        while (child.firstChild) frag.appendChild(child.firstChild);
-        child.replaceWith(frag);
-        walk(node);
-        return;
-      }
+  // Bible references / links print as plain text.
+  root.querySelectorAll("a").forEach((anchor) => {
+    const span = document.createElement("span");
+    span.className = "ref";
+    while (anchor.firstChild) span.appendChild(anchor.firstChild);
+    anchor.replaceWith(span);
+  });
 
-      Array.from(child.attributes).forEach((attr) => {
-        const name = attr.name.toLowerCase();
-        const value = String(attr.value || "");
-        if (name.startsWith("on")) {
-          child.removeAttribute(attr.name);
-          return;
-        }
-        if ((name === "src" || name === "href") && !/^(https?:|data:image\/|mailto:|#)/i.test(value.trim())) {
-          child.removeAttribute(attr.name);
-          return;
-        }
-        if (!["src", "href", "alt", "style", "colspan", "rowspan", "class"].includes(name)) {
-          child.removeAttribute(attr.name);
-        }
-      });
-
-      // Bible references / links print as plain text.
-      if (tag === "A") {
-        const span = document.createElement("span");
-        span.className = "ref";
-        span.innerHTML = child.innerHTML;
-        child.replaceWith(span);
-        walk(node);
-        return;
-      }
-
-      walk(child);
-    });
-  };
-
-  walk(root);
   return root.innerHTML;
 }
 

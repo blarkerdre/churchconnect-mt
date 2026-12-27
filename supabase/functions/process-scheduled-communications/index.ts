@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { isAuthorizedScheduler } from '../_shared/scheduler-auth.ts'
 import { scheduledSmsContentProblem, tenantSuspended, SUSPENDED_MESSAGE } from '../_shared/sender-guard.ts'
+import { escapeLike } from '../_shared/like-escape.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -101,7 +102,7 @@ Deno.serve(async (req) => {
           .neq('phone', '')
 
         if (filters.status) query = query.eq('membership_status', filters.status as string)
-        if (filters.unit) query = query.ilike('church_unit', `%${filters.unit}%`)
+        if (filters.unit) query = query.ilike('church_unit', `%${escapeLike(String(filters.unit))}%`)
         if (filters.dateFrom) query = query.gte('created_at', filters.dateFrom as string)
         if (filters.dateTo) query = query.lte('created_at', filters.dateTo as string)
 

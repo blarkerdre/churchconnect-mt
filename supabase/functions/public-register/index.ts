@@ -168,7 +168,7 @@ async function queueJoinRequests(
         .eq("tenant_id", tenantId)
         .eq("member_id", memberId)
         .eq("request_type", "unit")
-        .ilike("unit_name", unit_name)
+        .ilike("unit_name", escapeLike(unit_name))
         .in("status", ["pending", "approved"])
         .limit(1)
         .maybeSingle();

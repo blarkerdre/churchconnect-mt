@@ -3,6 +3,7 @@ import { Resvg, initWasm } from "npm:@resvg/resvg-wasm@2.6.2";
 import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
 import { writeAudit } from "../_shared/audit.ts";
 import { sendRawManagedEmail } from "../_shared/managed-email.ts";
+import { escapeLike } from "../_shared/like-escape.ts";
 
 // Only accept plain #RRGGBB colours from saved templates; anything else falls back.
 const hexOr = (v: unknown, fallback: string): string =>
@@ -239,7 +240,7 @@ Deno.serve(async (req) => {
         .from("certificate_templates")
         .select("church_name, background_color")
         .eq("tenant_id", tenant_id)
-        .ilike("training_type", String(comp.training_type || "").trim())
+        .ilike("training_type", escapeLike(String(comp.training_type || "").trim()))
         .maybeSingle();
 
       await deliverCertificate(supabase, {
@@ -336,7 +337,7 @@ Deno.serve(async (req) => {
       .from("certificate_templates")
       .select("*")
       .eq("tenant_id", tenant_id)
-      .ilike("training_type", training_type.trim())
+      .ilike("training_type", escapeLike(training_type.trim()))
       .maybeSingle();
 
     if (!template) {
@@ -369,7 +370,7 @@ Deno.serve(async (req) => {
       .from("exam_titles")
       .select("id, name, course_code, pass_mark_percentage, grade_classifications")
       .eq("tenant_id", tenant_id)
-      .ilike("name", training_type.trim())
+      .ilike("name", escapeLike(training_type.trim()))
       .maybeSingle();
     const isBibleSchool = !!courseRow;
 
