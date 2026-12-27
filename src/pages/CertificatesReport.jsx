@@ -51,7 +51,7 @@ export default function CertificatesReport() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("training_completions")
-        .select("id, member_id, training_type, completion_date, certificate_number, certificate_url, issued_by, sent_to_student_at, notes, created_at, members:member_id(first_name,last_name,email,unit,status)")
+        .select("id, member_id, training_type, completion_date, certificate_number, certificate_url, issued_by, sent_to_student_at, notes, created_at, members:member_id(first_name,last_name,email,church_unit,membership_status)")
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -348,7 +348,7 @@ export default function CertificatesReport() {
         return [
           `${c.members?.first_name || ""} ${c.members?.last_name || ""}`.trim(),
           c.members?.email || "",
-          c.members?.unit || "",
+          c.members?.church_unit || "",
           c.training_type,
           c.certificate_number,
           c.completion_date,
