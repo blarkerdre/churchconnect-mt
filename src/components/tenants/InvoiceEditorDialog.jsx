@@ -102,7 +102,8 @@ export default function InvoiceEditorDialog({ open, onOpenChange, invoice, tenan
       const { error } = await supabase
         .from("tenant_invoices")
         .update(payload)
-        .eq("id", invoice.id);
+        .eq("id", invoice.id)
+        .eq("tenant_id", invoice.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {

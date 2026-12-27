@@ -327,7 +327,8 @@ export default function QcCheckDialog({ open, onOpenChange, editRecord = null, i
         const { error } = await supabase
           .from("lecturer_qc_checks")
           .update(payload)
-          .eq("id", editRecord.id);
+          .eq("id", editRecord.id)
+          .eq("tenant_id", tenantId);
         if (error) throw error;
       } else {
         const { error } = await supabase.from("lecturer_qc_checks").insert(payload);

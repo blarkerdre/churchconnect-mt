@@ -135,6 +135,7 @@ Deno.serve(async (req) => {
         sent_to: recipient,
       })
       .eq('id', invoice_id)
+      .eq('tenant_id', invoice.tenant_id)
 
     return new Response(JSON.stringify({ success: true, recipient }), {
       status: 200,

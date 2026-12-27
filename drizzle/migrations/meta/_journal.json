@@ -652,6 +652,13 @@
       "when": 1798329917886,
       "tag": "0092_security_hardening_analytics_rpcs",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798330969036,
+      "tag": "0093_security_batch_four_isolation_and_scan_warnings",
+      "breakpoints": true
     }
   ]
 }

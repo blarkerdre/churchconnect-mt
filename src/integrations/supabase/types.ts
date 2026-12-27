@@ -8771,6 +8771,7 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      archive_child: { Args: { _child_id: string }; Returns: undefined }
       audit_label_for_table: { Args: { _t: string }; Returns: string }
       audit_module_for_table: { Args: { _t: string }; Returns: string }
       auto_link_member_by_email:
@@ -8886,6 +8887,10 @@ export type Database = {
       }
       child_is_archived: { Args: { _child_id: string }; Returns: boolean }
       child_is_current: { Args: { _child_id: string }; Returns: boolean }
+      children_church_family_search: {
+        Args: { _tenant_id: string; _term: string }
+        Returns: Json
+      }
       claim_member: { Args: { _token: string }; Returns: Json }
       clone_exam_subjects_to_session: {
         Args: {

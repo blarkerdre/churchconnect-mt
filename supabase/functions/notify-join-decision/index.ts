@@ -82,13 +82,6 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    if (jr.status !== decision) {
-      return new Response(
-        JSON.stringify({ error: `Request status (${jr.status}) does not match decision (${decision})` }),
-        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
     // Authorization: caller must be admin / unit leader / home cell leader for this request
     if (callerUserId) {
       const { data: isAdmin } = await supabase.rpc("is_admin", {
@@ -118,6 +111,13 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+    }
+
+    if (jr.status !== decision) {
+      return new Response(
+        JSON.stringify({ error: `Request status (${jr.status}) does not match decision (${decision})` }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
     // Tenant branding

@@ -494,30 +494,20 @@ function CheckInPanel({ tenantId, tenantSlug }) {
     enabled: !!tenantId && search.trim().length >= 2,
     queryFn: async () => {
       const term = search.trim();
-      const like = `%${term}%`;
 
-      // 1) Matching members (potential parents)
-      const memberQ = supabase.from("members")
-        .select("id, first_name, last_name, phone, email")
-        .eq("tenant_id", tenantId)
-        .or(`first_name.ilike.${like},last_name.ilike.${like},phone.ilike.${like}`)
-        .limit(20);
-
-      // 2) Matching active children by name
-      const childQ = supabase.from("children")
-        .select("id, first_name, last_name, age_group, allergies, primary_guardian_member_id, parental_consent_given")
-        .eq("tenant_id", tenantId).eq("is_active", true)
-        .or(`first_name.ilike.${like},last_name.ilike.${like}`)
-        .limit(20);
+      // 1) + 2) Matching members (potential parents) and active children by name.
+      // Runs as a database search so the typed name or phone never appears in a web address.
+      const matchQ = supabase.rpc("children_church_family_search", { _tenant_id: tenantId, _term: term });
 
       // 3) Matching guardians (authorised adults) - find the child via child_guardians.member_id
       const guardQ = supabase.from("child_guardians")
         .select("child_id, member_id, members:member_id(id, first_name, last_name, phone, email)")
         .eq("tenant_id", tenantId);
 
-      const [m, c, g] = await Promise.all([memberQ, childQ, guardQ]);
-      const members = m.data || [];
-      const childrenMatched = c.data || [];
+      const [mc, g] = await Promise.all([matchQ, guardQ]);
+      if (mc.error) throw mc.error;
+      const members = mc.data?.members || [];
+      const childrenMatched = mc.data?.children || [];
       const guardiansAll = (g.data || []).filter(row => {
         const mem = row.members;
         if (!mem) return false;

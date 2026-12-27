@@ -111,7 +111,8 @@ export default function CourseResultsView({ course }) {
       const { error } = await supabase
         .from("exam_attempts")
         .update({ retake_allowed: true })
-        .eq("id", memberAttempts[0].id);
+        .eq("id", memberAttempts[0].id)
+        .eq("tenant_id", course.tenant_id);
       if (error) throw error;
     },
     onSuccess: () => {

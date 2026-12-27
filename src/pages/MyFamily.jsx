@@ -567,9 +567,7 @@ export default function MyFamily() {
         .eq("tenant_id", tenantId).eq("child_id", child.id);
       if (cErr) throw cErr;
       if ((count || 0) > 0) {
-        const { error } = await supabase.from("children")
-          .update({ archived_at: new Date().toISOString() })
-          .eq("id", child.id).eq("tenant_id", tenantId);
+        const { error } = await supabase.rpc("archive_child", { _child_id: child.id });
         if (error) throw error;
       } else {
         const { error } = await supabase.from("children").delete()

@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { sendLoggedTemplateEmail } from "../_shared/managed-email.ts";
+import { sendLoggedTemplateEmail, sendRawManagedEmail } from "../_shared/managed-email.ts";
 import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -176,13 +176,27 @@ Deno.serve(async (req) => {
     if (userError) {
       if (userError.message?.includes("already been registered")) {
         // SECURITY: never silently assign an existing user as owner of a new
-        // tenant they didn't authorize. Require them to sign in / use a fresh email.
+        // tenant they didn't authorize. The answer on screen is the same as for a
+        // new address, so this page cannot be used to find out who has an account;
+        // the real owner of the mailbox is told by email instead (once a day at most).
+        try {
+          const day = new Date().toISOString().slice(0, 10);
+          const signInUrl = "https://app.churchmanagementsuite.org/auth";
+          await sendRawManagedEmail({
+            supabase: admin,
+            to: String(admin_email).toLowerCase(),
+            label: "account-exists",
+            idempotencyKey: `account-exists-${String(admin_email).toLowerCase()}-${day}`,
+            subject: "You already have an account",
+            html: `<p>Hello,</p><p>Someone tried to register a new church with this email address, but it already has an account, so no church was created.</p><p>If this was you, <a href="${signInUrl}">sign in</a> with your existing account, or register the church with a different email address.</p><p>If this wasn't you, you can ignore this email. Nothing has changed.</p>`,
+            text: `Someone tried to register a new church with this email address, but it already has an account, so no church was created.\n\nIf this was you, sign in at ${signInUrl} with your existing account, or register the church with a different email address.\n\nIf this wasn't you, you can ignore this email. Nothing has changed.`,
+          });
+        } catch (e) {
+          console.error("register-tenant: account-exists notice failed:", (e as Error).message);
+        }
         return new Response(
-          JSON.stringify({
-            error:
-              "This email is already registered. Please sign in with that account or use a different email to create the church.",
-          }),
-          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          JSON.stringify({ success: true, slug }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
       console.error("register-tenant: createUser failed:", userError);
@@ -307,12 +321,8 @@ Deno.serve(async (req) => {
     // their email (the "owner_confirmed" job above), not on an unproven request.
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        tenant_id: tenant.id,
-        user_id: userId,
-        slug,
-      }),
+      // Same shape whether or not the address already had an account.
+      JSON.stringify({ success: true, slug }),
       {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

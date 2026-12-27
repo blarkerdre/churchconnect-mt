@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendLoggedTemplateEmail } from "../_shared/managed-email.ts";
+import { inviteLimitProblem } from "./rules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -108,7 +109,36 @@ Deno.serve(async (req) => {
       }
     }
 
+    if (typeof email !== "string" || email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return new Response(JSON.stringify({ error: "A valid email address is required" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const normalizedEmail = email.toLowerCase().trim();
+
+    // Invitations must not become a way to pester an address or send in bulk.
+    {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const [{ data: callerIsSuper }, { data: sentRows }, { count: createdCount }] = await Promise.all([
+        supabase.rpc("has_role", { _user_id: caller.id, _role: "super_admin" }),
+        supabase.from("email_send_log").select("message_id, id")
+          .eq("template_name", "tenant-invitation").eq("recipient_email", normalizedEmail)
+          .gte("created_at", since).limit(200),
+        supabase.from("tenant_invitations").select("id", { count: "exact", head: true })
+          .eq("tenant_id", tenant_id).eq("invited_by", caller.id).gte("created_at", since),
+      ]);
+      const sentToAddress = new Set((sentRows || []).map((r: any) => r.message_id || r.id)).size;
+      const problem = inviteLimitProblem({
+        sentToAddress,
+        createdByCaller: createdCount || 0,
+        isSuperAdmin: !!callerIsSuper,
+      });
+      if (problem) {
+        return new Response(JSON.stringify({ error: problem }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
 
     // Check if user already exists
     const { data: foundProfile } = await supabase
@@ -208,7 +238,7 @@ Deno.serve(async (req) => {
     if (existingInvite) {
       // Reuse existing pending invitation: update role/timestamp and resend email
       await supabase.from("tenant_invitations")
-        .update({ role, updated_at: new Date().toISOString() })
+        .update({ role })
         .eq("id", existingInvite.id);
 
       // Fetch tenant details and resend email

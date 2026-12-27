@@ -121,8 +121,8 @@ export default function Onboard() {
 
       // The new account must confirm its email address before the first sign-in.
       toast({
-        title: "Church registered successfully! 🎉",
-        description: "We've sent a confirmation link to your email. Confirm it, then sign in.",
+        title: "Almost done — check your email",
+        description: "We've emailed you the next step. Follow it, then sign in.",
         duration: 15000,
       });
       navigate(`/t/${form.slug.trim()}/auth`);

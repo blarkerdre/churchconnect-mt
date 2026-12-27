@@ -13,10 +13,25 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 /** country/city cache keyed by IP, kept only in memory for the life of the isolate */
 const geoCache = new Map<string, { country: string | null; city: string | null }>();
 
+const IP_RE = /^(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-f:]{3,45})$/i;
+
+/** The caller's address as the platform reports it; anything that is not a plain IP is dropped. */
 function clientIp(req: Request): string | null {
   const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0].trim();
-  return req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip");
+  const raw = fwd ? fwd.split(",")[0].trim() : (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "");
+  return IP_RE.test(raw) ? raw : null;
+}
+
+/** Location lookups are throttled across all callers, so they cannot be used to drain the lookup allowance. */
+let lookupWindowStart = 0;
+let lookupsInWindow = 0;
+const LOOKUPS_PER_MINUTE = 30;
+function lookupAllowed(): boolean {
+  const now = Date.now();
+  if (now - lookupWindowStart > 60_000) { lookupWindowStart = now; lookupsInWindow = 0; }
+  if (lookupsInWindow >= LOOKUPS_PER_MINUTE) return false;
+  lookupsInWindow++;
+  return true;
 }
 
 async function resolveGeo(req: Request, ip: string | null) {
@@ -30,6 +45,7 @@ async function resolveGeo(req: Request, ip: string | null) {
   }
   const cached = geoCache.get(ip);
   if (cached) return cached;
+  if (!lookupAllowed()) return { country: null, city: null };
   try {
     const res = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,city`);
     if (res.ok) {
@@ -119,6 +135,20 @@ Deno.serve(async (req) => {
     }
 
     const ip = clientIp(req);
+    // A second limit by address: visitor ids are chosen by the caller, addresses are not.
+    if (ip) {
+      const { data: ipAllowed } = await supabase.rpc("check_and_bump_rate_limit", {
+        _ip_hash: `pvip:${ip}`,
+        _endpoint: "track-pageview",
+        _limit: 300,
+        _window_minutes: 5,
+      });
+      if (ipAllowed === false) {
+        return new Response(JSON.stringify({ ok: true, throttled: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
     const geo = await resolveGeo(req, ip);
 
     const { error } = await supabase.from("analytics_page_views").insert({

@@ -225,7 +225,8 @@ Deno.serve(async (req) => {
         const { error: stampErr } = await supabase
           .from("course_registrations")
           .update({ registration_email_sent_at: new Date().toISOString() })
-          .eq("id", registrationRow.id);
+          .eq("id", registrationRow.id)
+          .eq("tenant_id", registrationRow.tenant_id);
         if (stampErr) console.error("Failed to stamp registration_email_sent_at:", stampErr);
       }
 

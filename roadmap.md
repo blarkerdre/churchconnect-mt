@@ -75,3 +75,10 @@ The plan is switched off until the owner sets the price and turns it on. Real si
 - [x] Remove the unused branding-move service.
 
 Checked: resend, change password and the confirmation box in the preview (desktop and phone, nothing real sent or changed); usage refresh ran as the platform admin and found nothing to charge; outsiders refused. Not tried: a church with a module switched off seen as an ordinary member (covered by a test only), and a real extra-usage charge (no church has a pricing plan yet).
+
+# Security fixes (27 Dec)
+- [x] Audit helper closed to callers; member photos need current church membership; church filter added to four updates.
+- [x] Scan warnings: archived children hidden from parents, removed members can't save their profile, no self-approved enrolment, driver seats 1–20, check-in search keeps names out of web addresses, join-decision checks access first, sign-up no longer reveals existing accounts, invitation limits, visit-location lookups throttled.
+- [x] Reports officers keep reading all published announcements (owner's choice).
+
+Checked by rolled-back database trials and automated tests; not tried in the signed-in screens (children check-in search, moving a child to Pre-teens, church sign-up with an existing email).

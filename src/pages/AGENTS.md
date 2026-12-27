@@ -1,0 +1,1 @@
+- Archiving a child goes through the `archive_child` database action, and check-in searches by name or phone go through `children_church_family_search`; never a direct table update or a filter in the web address. Why: parents can't read archived children (so a direct update is refused), and typed names must not land in access logs.
