@@ -15,11 +15,16 @@ const geoCache = new Map<string, { country: string | null; city: string | null }
 
 const IP_RE = /^(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-f:]{3,45})$/i;
 
-/** The caller's address as the platform reports it; anything that is not a plain IP is dropped. */
+/**
+ * The caller's address as the platform reports it. Only values the platform sets are used:
+ * the first entries of x-forwarded-for can be typed by the caller, so they are never read.
+ */
 function clientIp(req: Request): string | null {
-  const fwd = req.headers.get("x-forwarded-for");
-  const raw = fwd ? fwd.split(",")[0].trim() : (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "");
-  return IP_RE.test(raw) ? raw : null;
+  const direct = (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "").trim();
+  if (IP_RE.test(direct)) return direct;
+  const hops = (req.headers.get("x-forwarded-for") || "").split(",").map((h) => h.trim()).filter(Boolean);
+  const last = hops[hops.length - 1] || "";
+  return IP_RE.test(last) ? last : null;
 }
 
 /** Location lookups are throttled across all callers, so they cannot be used to drain the lookup allowance. */

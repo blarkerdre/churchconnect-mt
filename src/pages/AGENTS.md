@@ -1,1 +1,4 @@
 - Archiving a child goes through the `archive_child` database action, and check-in searches by name or phone go through `children_church_family_search`; never a direct table update or a filter in the web address. Why: parents can't read archived children (so a direct update is refused), and typed names must not land in access logs.
+
+- Self-approval rules (course applications and enrolments, data download requests) have no super-admin exemption, and people cannot add a Children Church unit to their own member record (`members_guard_children_unit`; admins and Children Church leaders excepted). Why: a unit name on a profile grants check-in powers, and one person must never sign off their own request.
+- Reports read like totals through `announcement_like_stats` and visitor figures through the `get_traffic_*` functions; no role reads `announcement_reactions` rows of other people or `analytics_page_views` rows directly. Why: reports need counts, not who did what.

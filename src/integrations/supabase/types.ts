@@ -8755,6 +8755,14 @@ export type Database = {
         Args: { _announcement_id: string }
         Returns: number
       }
+      announcement_like_stats: {
+        Args: { _since?: string; _tenant_id: string }
+        Returns: {
+          announcement_id: string
+          day: string
+          likes: number
+        }[]
+      }
       announcement_visible_to_me: {
         Args: { _audience: string; _tenant_id: string }
         Returns: boolean

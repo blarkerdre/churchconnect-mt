@@ -53,12 +53,11 @@ export default function AnnouncementAnalytics() {
     queryKey: ["announcement-analytics-reactions", tenantId, range],
     enabled: !!tenantId,
     queryFn: async () => {
-      let q = supabase
-        .from("announcement_reactions")
-        .select("id, announcement_id, user_id, created_at")
-        .eq("tenant_id", tenantId);
-      if (sinceDate) q = q.gte("created_at", sinceDate);
-      const { data, error } = await q;
+      // Totals only: who liked what is never loaded for reports.
+      const { data, error } = await supabase.rpc("announcement_like_stats", {
+        _tenant_id: tenantId,
+        _since: sinceDate || null,
+      });
       if (error) throw error;
       return data || [];
     },
@@ -69,7 +68,7 @@ export default function AnnouncementAnalytics() {
   const stats = useMemo(() => {
     const reactionsByAnnouncement = {};
     reactions.forEach((r) => {
-      reactionsByAnnouncement[r.announcement_id] = (reactionsByAnnouncement[r.announcement_id] || 0) + 1;
+      reactionsByAnnouncement[r.announcement_id] = (reactionsByAnnouncement[r.announcement_id] || 0) + r.likes;
     });
 
     const enriched = announcements.map((a) => ({
@@ -77,7 +76,7 @@ export default function AnnouncementAnalytics() {
       likeCount: reactionsByAnnouncement[a.id] || 0,
     }));
 
-    const totalLikes = reactions.length;
+    const totalLikes = reactions.reduce((sum, r) => sum + r.likes, 0);
     const totalAnnouncements = announcements.length;
     const avgLikes = totalAnnouncements > 0 ? (totalLikes / totalAnnouncements).toFixed(1) : "0";
     const mostLiked = [...enriched].sort((a, b) => b.likeCount - a.likeCount)[0];
@@ -95,8 +94,8 @@ export default function AnnouncementAnalytics() {
     // Likes per day
     const dayMap = {};
     reactions.forEach((r) => {
-      const day = format(startOfDay(parseISO(r.created_at)), "MMM d");
-      dayMap[day] = (dayMap[day] || 0) + 1;
+      const day = format(startOfDay(parseISO(r.day)), "MMM d");
+      dayMap[day] = (dayMap[day] || 0) + r.likes;
     });
     const likesPerDay = Object.entries(dayMap).map(([day, likes]) => ({ day, likes }));
 
@@ -105,7 +104,7 @@ export default function AnnouncementAnalytics() {
     reactions.forEach((r) => {
       const a = announcements.find((x) => x.id === r.announcement_id);
       const audience = a?.target_audience || "Unknown";
-      audienceMap[audience] = (audienceMap[audience] || 0) + 1;
+      audienceMap[audience] = (audienceMap[audience] || 0) + r.likes;
     });
     const audienceData = Object.entries(audienceMap).map(([name, value], i) => ({
       name,

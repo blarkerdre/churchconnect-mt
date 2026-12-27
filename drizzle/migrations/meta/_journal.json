@@ -666,6 +666,13 @@
       "when": 1798332573804,
       "tag": "0094_personal_notes_plan_public_read_only_when_on",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798336360493,
+      "tag": "0095_security_batch_five_self_approval_suspension_and_privacy",
+      "breakpoints": true
     }
   ]
 }

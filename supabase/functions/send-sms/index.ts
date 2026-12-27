@@ -347,7 +347,14 @@ Deno.serve(async (req) => {
     const unitsPerMessage = mediaPath && msgChannel === "sms" ? MMS_UNITS : 1;
 
     // ── Quota enforcement (shared helper) ──
-    const quotaResult = await checkSmsQuota(serviceClient, tenant_id, msgChannel as any, recipients.length * unitsPerMessage);
+    // Count each number once: repeats in the list are skipped at send time, so they must not use up texts or credits.
+    const quotaNumbers = new Set<string>();
+    for (const r of recipients as any[]) {
+      let digits = String(r?.phone ?? "").replace(/\D/g, "");
+      if (digits.startsWith("0")) digits = "44" + digits.slice(1);
+      if (digits.length >= 7) quotaNumbers.add(digits);
+    }
+    const quotaResult = await checkSmsQuota(serviceClient, tenant_id, msgChannel as any, Math.max(quotaNumbers.size, 1) * unitsPerMessage);
     const quota = quotaResult.limit;
     let currentUsage = quotaResult.usage;
     if (!quotaResult.allowed) {
