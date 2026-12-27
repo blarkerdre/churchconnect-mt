@@ -645,6 +645,13 @@
       "when": 1798326814355,
       "tag": "0091_personal_notes_admin_override",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798329917886,
+      "tag": "0092_security_hardening_analytics_rpcs",
+      "breakpoints": true
     }
   ]
 }
