@@ -305,7 +305,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
               <CheckSquare className="h-4 w-4 mr-1" /> Select
             </Button>
           )}
-          <Button disabled={readOnly} onClick={() => { setEditNote(null); setFormOpen(true); }}>
+          <Button data-tour="sn-new" disabled={readOnly} onClick={() => { setEditNote(null); setFormOpen(true); }}>
             <Plus className="h-4 w-4 mr-1" /> New Note
           </Button>
         </div>

@@ -620,7 +620,7 @@ export default function TrainingReports() {
           </div>
 
         </CardHeader>
-        <CardContent>
+        <CardContent data-tour="training-attendees">
           {reports.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No training reports recorded yet</p>
           ) : (

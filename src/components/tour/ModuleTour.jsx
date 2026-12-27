@@ -12,7 +12,7 @@ import { useTenant } from "@/contexts/TenantContext";
  * Usage in a page:
  *   <ModuleTour tourId="members-v1" />
  *
- * Position defaults to floating in the top-right of the page content area
+ * Position defaults to a normal row at the top of the page content area
  * (below the app header) so it works regardless of the host page's layout.
  * Pass `inline` to render it as a plain HelpButton for pages that already
  * have a header row (like MyFamily/ChildrenChurch).
@@ -40,7 +40,7 @@ export default function ModuleTour({ tourId, inline = false, extraCtx = {} }) {
     return <HelpButton tourId={tourId} ctx={ctx} dataTour={dataTour} />;
   }
   return (
-    <div className="fixed right-3 top-[70px] z-30 lg:right-8 lg:top-[76px]">
+    <div className="flex justify-end">
       <HelpButton tourId={tourId} ctx={ctx} dataTour={dataTour} />
     </div>
   );

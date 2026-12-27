@@ -11,9 +11,10 @@ import { useTour } from "./TourProvider";
 export default function HelpButton({ tourId, ctx, className = "", label = "Take the tour", dataTour }) {
   const tour = useTour();
   const tourOn = useTenantFeatureEnabled("/tour");
-  if (!tour || !tourOn) return null;
+  if (!tour || !tourOn || !tour.availableTours.includes(tourId)) return null;
   return (
     <Button
+      disabled={!tour.ready}
       type="button"
       variant="outline"
       size="sm"

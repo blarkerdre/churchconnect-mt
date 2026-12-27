@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Church, CreditCard, KeyRound, Lock, LogOut, Loader2 } from "lucide-react";
 import ChangePasswordDialog from "@/components/personalnotes/ChangePasswordDialog";
 import SermonNotes from "@/pages/SermonNotes";
+import { TourProvider } from "@/components/tour/TourProvider";
+import ModuleTour from "@/components/tour/ModuleTour";
 import { formatPlanPrice } from "@/lib/personal-notes";
 
 async function billing(action) {
@@ -79,6 +81,7 @@ export default function PersonalNotes() {
   };
 
   return (
+    <TourProvider>
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
@@ -90,7 +93,7 @@ export default function PersonalNotes() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setPasswordOpen(true)} aria-label="Change password">
+            <Button data-tour="pn-password" variant="ghost" size="sm" onClick={() => setPasswordOpen(true)} aria-label="Change password">
               <KeyRound className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Change password</span>
             </Button>
             <Button variant="outline" size="sm" onClick={signOut}>
@@ -102,6 +105,7 @@ export default function PersonalNotes() {
       <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
 
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
+        <ModuleTour tourId="personal-notes-v1" extraCtx={{ canWrite }} />
         {church && (
           <Alert>
             <Church className="h-4 w-4" />
@@ -125,7 +129,7 @@ export default function PersonalNotes() {
           </Alert>
         )}
 
-        <section className="rounded-lg border border-border bg-card p-4" aria-label="Your plan">
+        <section data-tour="pn-plan" className="rounded-lg border border-border bg-card p-4" aria-label="Your plan">
           {isLoading || churchLoading ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Checking your plan...</p>
           ) : isError ? (
@@ -212,5 +216,6 @@ export default function PersonalNotes() {
         <SermonNotes personal readOnly={!canWrite} />
       </main>
     </div>
+    </TourProvider>
   );
 }

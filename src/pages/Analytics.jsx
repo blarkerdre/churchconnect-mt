@@ -226,7 +226,7 @@ export default function Analytics() {
     <ModuleTour tourId="analytics-v1" />
       <TabsList>
         <TabsTrigger value="overview">Overview</TabsTrigger>
-        <TabsTrigger value="reports">Reports</TabsTrigger>
+        <TabsTrigger data-tour="analytics-reports" value="reports">Reports</TabsTrigger>
         {isAdmin && <TabsTrigger value="announcements">Announcements</TabsTrigger>}
         {isAdmin && <TabsTrigger value="usage">Usage</TabsTrigger>}
       </TabsList>

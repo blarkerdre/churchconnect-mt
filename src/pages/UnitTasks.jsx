@@ -158,10 +158,10 @@ export default function UnitTasks() {
         <div className="ml-auto flex flex-wrap gap-2">
           {canLead && (
             <>
-              <Button variant="outline" onClick={() => setReportOpen(true)}>
+              <Button data-tour="tasks-report" variant="outline" onClick={() => setReportOpen(true)}>
                 <FileBarChart className="h-4 w-4 mr-2" /> Report
               </Button>
-              <Button variant="outline" onClick={() => setRosterOpen(true)} disabled={!allUnits.length}>
+              <Button data-tour="tasks-new" variant="outline" onClick={() => setRosterOpen(true)} disabled={!allUnits.length}>
                 <Users className="h-4 w-4 mr-2" /> New Service Roster
               </Button>
             </>

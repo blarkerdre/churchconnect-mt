@@ -146,7 +146,7 @@ export default function Testimony() {
 
       <Tabs defaultValue="new" className="w-full">
         <TabsList className="w-full">
-          <TabsTrigger value="new" className="flex-1">New Testimony</TabsTrigger>
+          <TabsTrigger data-tour="testimony-new" value="new" className="flex-1">New Testimony</TabsTrigger>
           <TabsTrigger value="history" className="flex-1">My Testimonies</TabsTrigger>
           {isAdmin && <TabsTrigger value="all" className="flex-1">All ({allTestimonies.length})</TabsTrigger>}
         </TabsList>

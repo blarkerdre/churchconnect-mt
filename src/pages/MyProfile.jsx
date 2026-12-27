@@ -401,7 +401,6 @@ export default function MyProfile() {
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
-      <ModuleTour tourId="my-profile-v1" />
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
@@ -434,6 +433,7 @@ export default function MyProfile() {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      <ModuleTour tourId="my-profile-v1" />
       {/* Role Badge */}
       <div className="flex items-center gap-2">
         <Shield className="h-4 w-4 text-primary" />
@@ -444,7 +444,7 @@ export default function MyProfile() {
       </div>
 
       {/* Profile Header */}
-      <Card className="border-0 shadow-sm">
+      <Card data-tour="profile-details" className="border-0 shadow-sm">
         <CardContent className="p-6">
           <div className="flex items-start justify-between">
             <div className="flex flex-col sm:flex-row items-start gap-4 flex-1 min-w-0">
@@ -688,10 +688,10 @@ export default function MyProfile() {
       )}
 
       {/* Certificates */}
-      {!editing && certificatesOn && <MyCertificates memberId={member.id} hiddenCourseNames={hiddenCourseNames} />}
+      {!editing && certificatesOn && <div data-tour="my-certificates"><MyCertificates memberId={member.id} hiddenCourseNames={hiddenCourseNames} /></div>}
 
       {/* Security */}
-      {!editing && <TwoFactorSection />}
+      {!editing && <div data-tour="profile-security"><TwoFactorSection /></div>}
 
 
 

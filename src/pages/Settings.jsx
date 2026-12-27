@@ -1739,7 +1739,7 @@ export default function Settings() {
         <div className="sm:hidden">
           <Label htmlFor="settings-section" className="mb-1.5 block text-xs font-medium text-muted-foreground">Settings section</Label>
           <Select value={activeSection} onValueChange={setActiveSection}>
-            <SelectTrigger id="settings-section" className="w-full bg-card">
+            <SelectTrigger data-tour="settings-sections" id="settings-section" className="w-full bg-card">
               <SelectValue placeholder="Choose a settings section" />
             </SelectTrigger>
             <SelectContent>

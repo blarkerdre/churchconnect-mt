@@ -178,8 +178,8 @@ export default function Inventory() {
 
       <Tabs defaultValue="items" className="w-full">
         <TabsList>
-          <TabsTrigger value="items">Items ({items.length})</TabsTrigger>
-          <TabsTrigger value="due">
+          <TabsTrigger data-tour="inv-items" value="items">Items ({items.length})</TabsTrigger>
+          <TabsTrigger data-tour="inv-inspections" value="due">
             Due Inspections ({dueItems.filter((i) => i.next_due_at && new Date(i.next_due_at) <= new Date()).length})
           </TabsTrigger>
           <TabsTrigger value="categories">Categories</TabsTrigger>

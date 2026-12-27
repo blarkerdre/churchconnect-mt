@@ -30,7 +30,7 @@ export default function ReplayToursSection() {
           <RotateCcw className="h-4 w-4 text-primary" /> Onboarding tours
         </CardTitle>
         <CardDescription>
-          Reset every module's guided tour so it plays again the next time you open that page. You can also relaunch any single tour from the ? button in a page header.
+          Reset every module's guided tour so it plays again the next time you open that page. You can also relaunch any single tour from the Tour button on its page.
         </CardDescription>
       </CardHeader>
       <CardContent>

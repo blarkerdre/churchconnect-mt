@@ -465,7 +465,7 @@ export default function Layout({ children }) {
           )}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <Button variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setSidebarOpen(true)}>
+              <Button data-tour="mobile-navigation" aria-label="Open navigation" variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setSidebarOpen(true)}>
                 <Menu className="h-5 w-5" />
               </Button>
               {barePath !== "/" && (

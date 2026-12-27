@@ -119,7 +119,7 @@ export default function SermonFolderSidebar({
   );
 
   return (
-    <aside className="w-full lg:w-60 lg:shrink-0 space-y-1">
+    <aside data-tour="sn-folders" className="w-full lg:w-60 lg:shrink-0 space-y-1">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-2.5 mb-2">Folders</p>
 
       {item("all", "All Notes", Layers, counts.all, () => onSelectFolder("all"))}

@@ -44,12 +44,12 @@ export default function ChurchUnit() {
 
       <Tabs value={tab} onValueChange={handleChange} className="w-full">
         {tabs.length > 1 && <TabsList className="grid grid-cols-2 w-full max-w-md">
-          <TabsTrigger value="attendance" className="gap-2">
+          <TabsTrigger data-tour="unit-attendance" value="attendance" className="gap-2">
             <ClipboardList className="h-4 w-4" />
             <span className="hidden sm:inline">Meetings & Attendance</span>
             <span className="sm:hidden">Meetings</span>
           </TabsTrigger>
-          <TabsTrigger value="tasks" className="gap-2">
+          <TabsTrigger data-tour="unit-tasks" value="tasks" className="gap-2">
             <ListChecks className="h-4 w-4" />
             <span>Unit Tasks</span>
           </TabsTrigger>

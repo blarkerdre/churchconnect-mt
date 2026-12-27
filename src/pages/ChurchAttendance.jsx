@@ -424,7 +424,7 @@ export default function ChurchAttendance() {
 
       {/* Attendance Trend Chart */}
       {chartData.length >= 2 && (
-        <Card className="border-0 shadow-sm">
+        <Card data-tour="ca-trends" className="border-0 shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-display flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-primary" /> Attendance Trends

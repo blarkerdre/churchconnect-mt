@@ -337,7 +337,7 @@ export default function Followups() {
           {canCreateFollowup && <Button data-tour="followups-new" onClick={openNew} className="bg-primary hover:bg-primary/90"><Plus className="h-4 w-4 mr-2" /> New Follow-up</Button>}
           {canManageFollowups && (
             <>
-              <Button variant="outline" onClick={() => setReportOpen(true)}>
+              <Button data-tour="followups-report" variant="outline" onClick={() => setReportOpen(true)}>
                 <FileBarChart className="h-4 w-4 mr-2" /> Generate Report
               </Button>
               <Button variant="outline" onClick={downloadCSV}><Download className="h-4 w-4 mr-2" /> Download</Button>
@@ -376,6 +376,7 @@ export default function Followups() {
 
             return (
               <Card
+                data-tour="followups-record"
                 key={f.id}
                 className="border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
                 onClick={() => setSelectedFollowup(mapForDetail(f))}

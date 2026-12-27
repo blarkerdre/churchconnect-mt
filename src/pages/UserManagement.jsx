@@ -308,7 +308,6 @@ export default function UserManagement() {
   if (!isAdmin) {
     return (
       <Card className="border-0 shadow-sm">
-      <ModuleTour tourId="user-management-v1" />
         <CardContent className="p-8 text-center text-muted-foreground">
           You do not have permission to access this page.
         </CardContent>
@@ -318,6 +317,7 @@ export default function UserManagement() {
 
   return (
     <div className="space-y-6">
+      <ModuleTour tourId="user-management-v1" />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-display font-bold text-foreground">User Management</h2>

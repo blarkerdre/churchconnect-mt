@@ -93,3 +93,10 @@ Checked: 205 automated tests pass; desktop and phone display sample member photo
 # Profile photo enlargement
 - [x] Click displayed profile photos to enlarge them on a transparent panel with a semi-transparent backdrop; preserve photo-upload controls.
 - [x] Desktop and phone: transparent enlargement, close button, Escape, outside click and keyboard opening passed; admin photo-change password cancellation unchanged; all 205 tests pass. No real photos changed.
+
+# App-wide tour guide optimisation
+- [x] Fix spotlight alignment, keyboard controls, phone layout, completion and replay.
+- [x] Reconnect missing targets or replace obsolete steps with real controls; refresh current-feature guides, including Personal Sermon Notes.
+- [x] Run tour regression tests and desktop/phone browser checks (221 automated checks pass).
+
+Checked the church-page guides using in-app navigation as the platform admin, My Profile with sample member data, and Personal Notes with a mocked active plan. Completion/replay writes were mocked; no real tour history, member data or payments changed. Ordinary-member and no-church subscriber accounts were not opened; role/access filtering is covered by tests. A pre-existing list-key warning on User Management remains outside this tour-only change.

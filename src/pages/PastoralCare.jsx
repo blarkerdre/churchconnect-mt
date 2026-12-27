@@ -224,9 +224,9 @@ export default function PastoralCare() {
 
       <Tabs value={activeTab} onValueChange={v => setParam("tab", v === "cases" ? "" : v)} className="w-full">
         <TabsList className="grid w-full grid-cols-3 max-w-xl h-auto">
-          <TabsTrigger value="cases" className="gap-1.5 px-1.5 text-xs sm:text-sm"><Heart className="h-4 w-4 hidden sm:block" /> Cases <Badge variant="outline" className="px-1.5">{filtered.length}</Badge></TabsTrigger>
-          <TabsTrigger value="events" className="gap-1.5 px-1.5 text-xs sm:text-sm"><Sparkles className="h-4 w-4 hidden sm:block" /> Life Events <Badge variant="outline" className="px-1.5">{filteredEvents.length}</Badge></TabsTrigger>
-          <TabsTrigger value="appointments" className="gap-1.5 px-1.5 text-xs sm:text-sm"><CalendarClock className="h-4 w-4 hidden sm:block" /> Appointments</TabsTrigger>
+          <TabsTrigger data-tour="pc-cases" value="cases" className="gap-1.5 px-1.5 text-xs sm:text-sm"><Heart className="h-4 w-4 hidden sm:block" /> Cases <Badge variant="outline" className="px-1.5">{filtered.length}</Badge></TabsTrigger>
+          <TabsTrigger data-tour="pc-life-events" value="events" className="gap-1.5 px-1.5 text-xs sm:text-sm"><Sparkles className="h-4 w-4 hidden sm:block" /> Life Events <Badge variant="outline" className="px-1.5">{filteredEvents.length}</Badge></TabsTrigger>
+          <TabsTrigger data-tour="pc-appointments" value="appointments" className="gap-1.5 px-1.5 text-xs sm:text-sm"><CalendarClock className="h-4 w-4 hidden sm:block" /> Appointments</TabsTrigger>
         </TabsList>
 
         <TabsContent value="cases" className="space-y-6 mt-6">

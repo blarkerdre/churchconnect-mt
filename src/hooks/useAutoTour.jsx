@@ -20,7 +20,7 @@ export function useAutoTour(tourId, ctx = {}, delayMs = 700) {
   ctxRef.current = ctx;
 
   useEffect(() => {
-    if (!tourId) return;
+    if (!tourId || !tourRef.current?.ready || tourRef.current?.active) return;
     if (completed !== false) return; // null = still loading, true = done
     const api = tourRef.current;
     if (!api) return;
@@ -32,5 +32,5 @@ export function useAutoTour(tourId, ctx = {}, delayMs = 700) {
       }
     }, delayMs);
     return () => clearTimeout(t);
-  }, [tourId, completed, delayMs]);
+  }, [tourId, completed, delayMs, tour?.ready, tour?.active]);
 }

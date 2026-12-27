@@ -371,16 +371,16 @@ function ExamManagementInner() {
       <Tabs defaultValue="management" className="w-full min-w-0">
         <TabsList className="flex max-w-full flex-nowrap h-auto gap-1 overflow-x-auto w-full justify-start scrollbar-thin">
           <TabsTrigger value="management" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Management</TabsTrigger>
-          <TabsTrigger value="applications" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Applications</TabsTrigger>
+          <TabsTrigger data-tour="exam-applications" value="applications" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Applications</TabsTrigger>
           <TabsTrigger value="students" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Students</TabsTrigger>
-          <TabsTrigger value="sessions" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Sessions</TabsTrigger>
+          <TabsTrigger data-tour="exam-sessions" value="sessions" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Sessions</TabsTrigger>
           <TabsTrigger value="attendance" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Attendance</TabsTrigger>
           <TabsTrigger value="app-form" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Application Form</TabsTrigger>
           <TabsTrigger value="feedback-form" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Feedback Form</TabsTrigger>
 
           <TabsTrigger value="lecturer" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Lecturer Feedback</TabsTrigger>
           <TabsTrigger value="qc" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Quality Control</TabsTrigger>
-          <TabsTrigger value="course-report" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Course Report</TabsTrigger>
+          <TabsTrigger data-tour="exam-results" value="course-report" className="whitespace-nowrap text-xs sm:text-sm px-2.5 sm:px-3">Course Report</TabsTrigger>
         </TabsList>
 
 
@@ -1996,7 +1996,8 @@ function MemberExamsView({ memberId, memberRecord, courses, loading }) {
   const activeCourses = courses.filter(c => c.is_active);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-tour="exam-courses">
+      <ModuleTour tourId="exam-management-v1" />
       <div className="flex items-start justify-between flex-wrap gap-2">
         <div>
           <h1 className="text-xl font-display font-bold text-foreground flex items-center gap-2">
@@ -2059,7 +2060,7 @@ function MemberExamsView({ memberId, memberRecord, courses, loading }) {
                         </Badge>
                       )}
                       {allDone && course.send_result_email && (
-                        <Button variant="outline" size="sm" className="gap-1 text-xs h-7" onClick={() => setStatementCourse(course)}>
+                        <Button data-tour="exam-statement" variant="outline" size="sm" className="gap-1 text-xs h-7" onClick={() => setStatementCourse(course)}>
                           <FileText className="h-3 w-3" /> Statement
                         </Button>
                       )}
@@ -2100,13 +2101,13 @@ function MemberExamsView({ memberId, memberRecord, courses, loading }) {
                       <p className="text-xs text-muted-foreground italic">Your application is awaiting admin approval. You'll be notified by email once approved.</p>
                     ) : course.registration_open ? (
                       appFormEnabled && wofbiRegisterPath ? (
-                        <Button asChild size="sm" className="gap-1.5">
+                        <Button data-tour="exam-register" asChild size="sm" className="gap-1.5">
                           <a href={`${wofbiRegisterPath}?course_id=${course.id}`}>
                             Register for {course.name}
                           </a>
                         </Button>
                       ) : (
-                        <Button size="sm" onClick={() => registerMutation.mutate(course.id)} disabled={registerMutation.isPending} className="gap-1.5">
+                        <Button data-tour="exam-register" size="sm" onClick={() => registerMutation.mutate(course.id)} disabled={registerMutation.isPending} className="gap-1.5">
                           {registerMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                           Register for {course.name}
                         </Button>

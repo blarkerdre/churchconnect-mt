@@ -95,7 +95,6 @@ export default function WSFManagement() {
   if (!isAdmin && !isWSFLeader && !isReportsOfficer && !isHomeCellHost) {
     return (
       <Card className="border-0 shadow-sm">
-      <ModuleTour tourId="wsf-v1" />
         <CardContent className="p-8 text-center text-muted-foreground">
           You don't have access to Home Cell management.
         </CardContent>
@@ -105,6 +104,7 @@ export default function WSFManagement() {
 
   return (
     <div className="space-y-6">
+      <ModuleTour tourId="wsf-v1" />
       <div>
         <h2 className="text-lg font-display font-bold text-foreground">Home Cell</h2>
         <p className="text-sm text-muted-foreground">Attendance{isAdmin ? " and reports" : ""}</p>
@@ -112,7 +112,7 @@ export default function WSFManagement() {
 
       <Tabs defaultValue="attendance" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
+          <TabsTrigger data-tour="wsf-attendance" value="attendance">Attendance</TabsTrigger>
           {isAdmin && <TabsTrigger value="created">Home Cells Created</TabsTrigger>}
         </TabsList>
 
@@ -122,7 +122,7 @@ export default function WSFManagement() {
           {!isAdmin && ledCentres.length > 0 && (
             <>
               <div>
-                <h2 className="text-lg font-display font-bold text-foreground">My Centre Members</h2>
+                <h2 data-tour="wsf-members" className="text-lg font-display font-bold text-foreground">My Centre Members</h2>
                 <p className="text-sm text-muted-foreground">View members assigned to your centre</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
