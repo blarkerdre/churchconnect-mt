@@ -89,3 +89,7 @@ Checked by rolled-back database trials and automated tests; not tried in the sig
 - [x] Test password cancellation, incorrect password and successful confirmation; check desktop and phone views without altering real photos.
 
 Checked: 205 automated tests pass; desktop and phone display sample member photos and initials, request the admin password, and leave photos unchanged after cancellation. Successful upload/save covered by mocked tests; no real member photos changed.
+
+# Profile photo enlargement
+- [x] Click displayed profile photos to enlarge them on a transparent panel with a semi-transparent backdrop; preserve photo-upload controls.
+- [x] Desktop and phone: transparent enlargement, close button, Escape, outside click and keyboard opening passed; admin photo-change password cancellation unchanged; all 205 tests pass. No real photos changed.

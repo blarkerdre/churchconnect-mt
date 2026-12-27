@@ -72,6 +72,7 @@ export default function MemberPhotoUploader({ member, tenantId, photoUrl, onChan
         onClick={() => !uploading && fileRef.current?.click()}
       >
         <MemberAvatar
+          enlargeOnClick={false}
           photoUrl={photoUrl || member?.photo_url || null}
           member={member}
           alt=""

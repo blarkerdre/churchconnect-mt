@@ -130,6 +130,7 @@ function ProfilePhotoUpload({ member, user, onUpdated }) {
   return (
     <div className="relative shrink-0 cursor-pointer group" onClick={() => fileRef.current?.click()}>
       <MemberAvatar
+        enlargeOnClick={false}
         member={member}
         alt=""
         className="h-12 w-12 sm:h-16 sm:w-16 rounded-full object-cover"
