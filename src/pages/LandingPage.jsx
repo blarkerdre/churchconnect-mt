@@ -122,6 +122,14 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-border bg-card px-4 py-8 sm:px-6">
+        <section aria-labelledby="contact-title" className="mx-auto mb-6 max-w-7xl border-b border-border pb-6 text-center">
+          <h2 id="contact-title" className="font-display text-xl font-semibold">Contact & Support</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Get in touch with DomiFort Solutions for help with ChurchConnect.</p>
+          <div className="mt-3 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-6">
+            <a href="mailto:info@domifortsolutions.com" className="inline-flex min-h-11 max-w-full items-center break-all text-sm font-medium text-primary underline underline-offset-4 hover:text-foreground">info@domifortsolutions.com</a>
+            <a href="https://www.domifortsolutions.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 max-w-full items-center break-all text-sm font-medium text-primary underline underline-offset-4 hover:text-foreground">www.domifortsolutions.com<span className="sr-only"> (opens in a new tab)</span></a>
+          </div>
+        </section>
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 lg:flex-row">
           <Link to="/" aria-label="ChurchConnect home" className="flex items-center gap-2"><img src={logo} alt="" width="28" height="28" loading="lazy" decoding="async" className="h-7 w-7 object-contain" /><span className="font-display text-sm font-bold text-primary">ChurchConnect</span></Link>
           <nav aria-label="Footer navigation" className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
