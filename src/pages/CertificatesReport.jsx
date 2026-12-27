@@ -93,15 +93,15 @@ export default function CertificatesReport() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, email")
-        .in("id", issuerIds);
+        .select("user_id, full_name, email")
+        .in("user_id", issuerIds);
       if (error) throw error;
       return data || [];
     },
   });
   const issuerMap = useMemo(() => {
     const m = new Map();
-    issuers.forEach((p) => m.set(p.id, [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "-"));
+    issuers.forEach((p) => m.set(p.user_id, p.full_name?.trim() || p.email || "-"));
     return m;
   }, [issuers]);
 
