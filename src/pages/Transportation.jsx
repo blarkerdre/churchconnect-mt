@@ -931,7 +931,7 @@ export default function Transportation() {
                 <Select value={form.pickup_address} onValueChange={v => setForm(f => ({ ...f, pickup_address: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select or type below" /></SelectTrigger>
                   <SelectContent>
-                    {pickupLocations.map(l => <SelectItem key={l.id} value={l.address}>{l.name} – {l.address}</SelectItem>)}
+                    {pickupLocations.map(l => <SelectItem key={l.id} value={l.address}>{l.name} - {l.address}</SelectItem>)}
                   </SelectContent>
                 </Select>
               ) : null}

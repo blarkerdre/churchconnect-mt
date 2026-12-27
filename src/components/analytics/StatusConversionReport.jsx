@@ -168,7 +168,7 @@ export default function StatusConversionReport() {
   };
 
   const buildPrintRows = () => ({
-    title: `Status Conversion Report (${fromStatus} → ${toStatus}, ${dateFrom} – ${dateTo})`,
+    title: `Status Conversion Report (${fromStatus} → ${toStatus}, ${dateFrom} - ${dateTo})`,
     headers: ["Name", "Previous", "New", "Changed On", "Days to Convert", "Phone"],
     rows: rows.map((r) => [
       `${r.member.first_name} ${r.member.last_name}`,

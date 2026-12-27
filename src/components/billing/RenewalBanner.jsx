@@ -33,9 +33,9 @@ export default function RenewalBanner({ tenantId, tenantSlug }) {
   const amt = data.sub.amount ? new Intl.NumberFormat("en-GB", { style: "currency", currency: data.sub.currency || "GBP" }).format(Number(data.sub.amount)) : "";
   const auto = !!data.sub.stripe_subscription_id && data.sub.payment_mode !== "manual";
   const text = auto && !s.overdue ? `Your card will be charged ${amt} on ${due}.`
-    : s.overdue ? `Subscription payment overdue by ${-s.daysLeft} day${s.daysLeft === -1 ? "" : "s"} (${due})${amt ? ` – ${amt}` : ""}.`
-    : s.dueToday ? `Subscription payment due today${amt ? ` – ${amt}` : ""}.`
-    : `Your subscription renews in ${s.daysLeft} day${s.daysLeft === 1 ? "" : "s"} (${due})${amt ? ` – ${amt}` : ""}.`;
+    : s.overdue ? `Subscription payment overdue by ${-s.daysLeft} day${s.daysLeft === -1 ? "" : "s"} (${due})${amt ? ` - ${amt}` : ""}.`
+    : s.dueToday ? `Subscription payment due today${amt ? ` - ${amt}` : ""}.`
+    : `Your subscription renews in ${s.daysLeft} day${s.daysLeft === 1 ? "" : "s"} (${due})${amt ? ` - ${amt}` : ""}.`;
   const tone = s.overdue ? "bg-destructive/10 text-destructive border-destructive/30" : auto ? "bg-muted text-foreground border-border" : "bg-accent/15 text-foreground border-accent/40";
   return (
     <div className={`mx-3 mt-3 lg:mx-8 flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm ${tone}`}>

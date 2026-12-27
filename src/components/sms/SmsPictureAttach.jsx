@@ -28,7 +28,7 @@ export default function SmsPictureAttach({ picture, onChange, recipientCount = 0
       )}
       {picture && (
         <span className="text-xs text-muted-foreground">
-          Picture texts use {MMS_UNITS} units per person{recipientCount > 0 ? ` — ${recipientCount * MMS_UNITS} units for ${recipientCount} ${recipientCount === 1 ? "person" : "people"}` : ""}.
+          Picture texts use {MMS_UNITS} units per person{recipientCount > 0 ? ` - ${recipientCount * MMS_UNITS} units for ${recipientCount} ${recipientCount === 1 ? "person" : "people"}` : ""}.
         </span>
       )}
     </div>

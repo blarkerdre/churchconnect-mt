@@ -275,10 +275,10 @@ export default function QcReport() {
   const totalHistogram = useMemo(() => {
     // buckets of 5: 0-4, 5-9, 10-14, 15-20
     const b = [
-      { range: "0–4", count: 0 },
-      { range: "5–9", count: 0 },
-      { range: "10–14", count: 0 },
-      { range: "15–20", count: 0 },
+      { range: "0-4", count: 0 },
+      { range: "5-9", count: 0 },
+      { range: "10-14", count: 0 },
+      { range: "15-20", count: 0 },
     ];
     filtered.forEach((r) => {
       const t = r.total_score || 0;

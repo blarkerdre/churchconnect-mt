@@ -833,9 +833,9 @@ function ExamManagementInner() {
                   <Select value={String(form.answer_count)} onValueChange={v => set("answer_count", Number(v))}>
                     <SelectTrigger className="w-32 mt-1"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="2">2 (A–B)</SelectItem>
-                      <SelectItem value="3">3 (A–C)</SelectItem>
-                      <SelectItem value="4">4 (A–D)</SelectItem>
+                      <SelectItem value="2">2 (A-B)</SelectItem>
+                      <SelectItem value="3">3 (A-C)</SelectItem>
+                      <SelectItem value="4">4 (A-D)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

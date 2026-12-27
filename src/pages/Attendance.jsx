@@ -466,7 +466,7 @@ export default function Attendance() {
           <Select value={selectedSession?.id || ""} onValueChange={setSelectedSessionId}>
             <SelectTrigger className="w-full sm:w-72"><SelectValue placeholder="Select meeting" /></SelectTrigger>
             <SelectContent>
-              {filteredSessions.map(s => <SelectItem key={s.id} value={s.id}>{s.title || s.session_type} – {s.session_date}</SelectItem>)}
+              {filteredSessions.map(s => <SelectItem key={s.id} value={s.id}>{s.title || s.session_type} - {s.session_date}</SelectItem>)}
             </SelectContent>
           </Select>
         )}
@@ -502,7 +502,7 @@ export default function Attendance() {
               <PrintReportButton
                 label="Print"
                 buildRows={() => ({
-                  title: `Meeting Report – ${selectedSession.title || selectedSession.session_type} (${selectedSession.session_date})`,
+                  title: `Meeting Report - ${selectedSession.title || selectedSession.session_type} (${selectedSession.session_date})`,
                   headers: ["#", "Name", "Method", "Time"],
                   rows: records.map((r, i) => [
                     i + 1,

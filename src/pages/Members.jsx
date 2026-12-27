@@ -566,7 +566,7 @@ export default function Members() {
 
       <Dialog open={!!historyMember && canViewPastoralHistory} onOpenChange={v => !v && setHistoryMember(null)}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Pastoral history — {historyMember?.first_name} {historyMember?.last_name}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Pastoral history - {historyMember?.first_name} {historyMember?.last_name}</DialogTitle></DialogHeader>
           {historyMember && canViewPastoralHistory && <MemberPastoralHistory memberId={historyMember.id} />}
         </DialogContent>
       </Dialog>

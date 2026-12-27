@@ -480,7 +480,7 @@ export default function MemberFeed({ member }) {
                   </span>
                 )}
                 {selectedEvent?.start_time && (
-                  <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {selectedEvent.start_time}{selectedEvent.end_time ? ` – ${selectedEvent.end_time}` : ""}</span>
+                  <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {selectedEvent.start_time}{selectedEvent.end_time ? ` - ${selectedEvent.end_time}` : ""}</span>
                 )}
               </div>
               <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">

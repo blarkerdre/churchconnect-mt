@@ -60,7 +60,7 @@ export default function LandingPage() {
               Less administration.<br /><span className="text-sidebar-primary">More time for ministry.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-sidebar-foreground/80 sm:text-lg">
-              Bring your church together with one platform for members, attendance, pastoral care and communications — so your team can focus on people.
+              Bring your church together with one platform for members, attendance, pastoral care and communications - so your team can focus on people.
             </p>
             <div className="mx-auto mt-7 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row sm:flex-wrap">
               <Button size="lg" className="h-12 bg-accent text-base text-accent-foreground hover:bg-accent/90" asChild>

@@ -79,7 +79,7 @@ export default function RetentionSection() {
                 }}
                 className="w-24" />
               <span className="text-xs text-muted-foreground">days</span>
-              <span className="text-xs text-muted-foreground">({p.min_days}–{p.max_days})</span>
+              <span className="text-xs text-muted-foreground">({p.min_days}-{p.max_days})</span>
               <Switch checked={p.enabled}
                 onCheckedChange={(v) => updateMut.mutate({ id: p.id, patch: { enabled: v } })} />
             </div>

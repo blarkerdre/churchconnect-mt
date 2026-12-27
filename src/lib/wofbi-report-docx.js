@@ -206,7 +206,7 @@ function buildBody(report, logoRelId, logo) {
   out.push(para(c.centre_name || c.church_name || "", { bold: true, size: 28, align: "center" }));
   out.push(
     para(
-      `${c.course_title || ""}${c.course_code ? ` – ${c.course_code}` : ""}`,
+      `${c.course_title || ""}${c.course_code ? ` - ${c.course_code}` : ""}`,
       { bold: true, size: 26, align: "center" },
     ),
   );
@@ -236,26 +236,26 @@ function buildBody(report, logoRelId, logo) {
   out.push(para(`Class attendance was ${report.class_attendance || "-"}.`));
 
   out.push(heading("5a. STATISTICS", 2));
-  out.push(para(`a. Total number of students, Water Baptised – ${report.stats_a?.water_baptised || "0"}`));
-  out.push(para(`b. Total number of students, Holy Ghost Baptised – ${report.stats_a?.holy_ghost || "0"}`));
-  out.push(para(`c. Total number of students, New birth – ${report.stats_a?.new_birth || "0"}`));
-  out.push(para(`d. Total number of students, Testimonies Recorded – ${report.stats_a?.testimonies || "0"}`));
+  out.push(para(`a. Total number of students, Water Baptised - ${report.stats_a?.water_baptised || "0"}`));
+  out.push(para(`b. Total number of students, Holy Ghost Baptised - ${report.stats_a?.holy_ghost || "0"}`));
+  out.push(para(`c. Total number of students, New birth - ${report.stats_a?.new_birth || "0"}`));
+  out.push(para(`d. Total number of students, Testimonies Recorded - ${report.stats_a?.testimonies || "0"}`));
 
   out.push(heading("5b. REGISTRATION STATISTICS", 2));
-  out.push(para(`Total number of registration forms received – ${report.stats_b?.forms_received || "0"}`));
-  out.push(para(`Total number of registered and confirmed students – ${report.stats_b?.registered_confirmed || "0"}`));
+  out.push(para(`Total number of registration forms received - ${report.stats_b?.forms_received || "0"}`));
+  out.push(para(`Total number of registered and confirmed students - ${report.stats_b?.registered_confirmed || "0"}`));
   out.push(
     para(
-      `Total number of students that completed all the courses and the required test – ${
+      `Total number of students that completed all the courses and the required test - ${
         report.stats_b?.completed || "0"
       }`,
     ),
   );
-  out.push(para(`Total number of students at Graduation Ceremony – ${report.stats_b?.at_graduation || "0"}`));
-  out.push(para(`Total number of absentees – ${report.stats_b?.absentees || "0"}`));
+  out.push(para(`Total number of students at Graduation Ceremony - ${report.stats_b?.at_graduation || "0"}`));
+  out.push(para(`Total number of absentees - ${report.stats_b?.absentees || "0"}`));
 
   out.push(heading("6. NATIONS REPRESENTATION", 2));
-  out.push(numberedList((report.nations || []).map((n) => `${n.name} – ${n.count}`)));
+  out.push(numberedList((report.nations || []).map((n) => `${n.name} - ${n.count}`)));
 
   out.push(heading("7. COURSES & LECTURERS", 2));
   out.push(
@@ -301,7 +301,7 @@ function buildBody(report, logoRelId, logo) {
         r.lecturer,
         r.course,
         r.qc_person,
-        `1. Quality control Rating – ${r.qc_rating || "-"}\n2. Student Average Rating – ${
+        `1. Quality control Rating - ${r.qc_rating || "-"}\n2. Student Average Rating - ${
           r.student_rating || "-"
         }`,
       ]),
@@ -309,7 +309,7 @@ function buildBody(report, logoRelId, logo) {
     ),
   );
 
-  out.push(heading("11. QUALITY CONTROL – FEEDBACK ON LECTURERS", 2));
+  out.push(heading("11. QUALITY CONTROL - FEEDBACK ON LECTURERS", 2));
   out.push(
     docxTable(
       ["LECTURER", "COURSE", "QC PERSONNEL", "GENERAL OBSERVATIONS"],

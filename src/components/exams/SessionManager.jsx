@@ -343,7 +343,7 @@ export default function SessionManager() {
                     {s.auto_schedule && <Badge variant="outline" className="text-[10px]">Auto schedule</Badge>}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {fmt(s.starts_on)} – {fmt(s.ends_on)} · {c.regs} registration{c.regs === 1 ? "" : "s"} · {c.attempts} exam attempt{c.attempts === 1 ? "" : "s"} · {c.reports} final report{c.reports === 1 ? "" : "s"}
+                    {fmt(s.starts_on)} - {fmt(s.ends_on)} · {c.regs} registration{c.regs === 1 ? "" : "s"} · {c.attempts} exam attempt{c.attempts === 1 ? "" : "s"} · {c.reports} final report{c.reports === 1 ? "" : "s"}
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {linked.length ? linked.map((n) => (

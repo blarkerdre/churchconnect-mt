@@ -121,7 +121,7 @@ export default function Onboard() {
 
       // The new account must confirm its email address before the first sign-in.
       toast({
-        title: "Almost done — check your email",
+        title: "Almost done - check your email",
         description: "We've emailed you the next step. Follow it, then sign in.",
         duration: 15000,
       });

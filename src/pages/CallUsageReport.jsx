@@ -77,7 +77,7 @@ export default function CallUsageReport() {
     ["Extra minutes balance", balance],
     ["Minutes available now", limit ? freeLeft + balance : "Unlimited"],
     ["Calls this month", curMonth?.calls ?? "…"],
-    ["Average call length", avg ? `${Math.floor(avg / 60)}m ${avg % 60}s` : "—"],
+    ["Average call length", avg ? `${Math.floor(avg / 60)}m ${avg % 60}s` : "-"],
     ["Price per extra minute", t?.call_minute_price_override != null ? money(t.call_minute_price_override, cur) : "Plan price"],
   ];
 

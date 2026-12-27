@@ -232,7 +232,7 @@ export const DEFAULT_SLA_BODY = `<h1>ChurchConnect - Service Level Agreement</h1
   <li><strong>Uptime</strong> - the percentage of time in a calendar month during which the Service is materially available to authenticated users, excluding Scheduled Maintenance and the exclusions listed in section 4.</li>
   <li><strong>Downtime</strong> - a period in which the Service is not materially available to authenticated users due to a fault attributable to the Service Provider.</li>
   <li><strong>Scheduled Maintenance</strong> - planned work notified in advance in accordance with section 5.</li>
-  <li><strong>Support Hours</strong> - 09:00–17:30 UK time, Monday to Friday, excluding UK public holidays.</li>
+  <li><strong>Support Hours</strong> - 09:00-17:30 UK time, Monday to Friday, excluding UK public holidays.</li>
   <li><strong>Incident</strong> - a reproducible fault, defect or availability issue reported by the Customer.</li>
   <li><strong>Severity</strong> - the classification assigned to an Incident as defined in section 6.</li>
   <li><strong>Personal Data</strong> - has the meaning given in the UK GDPR.</li>
@@ -282,7 +282,7 @@ export const DEFAULT_SLA_BODY = `<h1>ChurchConnect - Service Level Agreement</h1
   <li><strong>Selected features</strong> - {{selected_features}}</li>
 </ul>
 <h3>6.3 Support Hours</h3>
-<p>Support is provided during Support Hours (Monday to Friday, 09:00–17:30 UK time, excluding UK public holidays). Requests received outside Support Hours are treated as received at the start of the next business day.</p>
+<p>Support is provided during Support Hours (Monday to Friday, 09:00-17:30 UK time, excluding UK public holidays). Requests received outside Support Hours are treated as received at the start of the next business day.</p>
 
 <h2>7. Remedies - No Service Credits</h2>
 <p>The remedies available to the Customer for failure to meet the Uptime target or the response targets in section 6 are limited to (a) corrective action by the Service Provider, (b) prioritised support, and (c) where a persistent and material failure continues for two or more consecutive months, the Customer's right to terminate as set out in section 14.</p>

@@ -221,7 +221,7 @@ export default function RateLecturerDialog({ open, onOpenChange, initialCourseId
       if (!form.course_id) throw new Error("Please select a course");
       if (!form.subject_id) throw new Error("Please select a subject");
       if (!form.lecturer_id) throw new Error("Please select a lecturer");
-      if (!form.overall_rating) throw new Error("Please select an overall rating (1–10)");
+      if (!form.overall_rating) throw new Error("Please select an overall rating (1-10)");
       const payload = {
         tenant_id: tenantId,
         course_id: form.course_id,
@@ -370,7 +370,7 @@ export default function RateLecturerDialog({ open, onOpenChange, initialCourseId
 
             <div className="space-y-2">
               <Label className="text-sm font-medium">
-                7. On a scale of 1–10 (1 lowest, 10 highest), how would you rate this lecturer?
+                7. On a scale of 1-10 (1 lowest, 10 highest), how would you rate this lecturer?
               </Label>
               <div className="flex flex-wrap gap-1.5">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (

@@ -367,7 +367,7 @@ export default function Events() {
                       </div>
                       <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {e.event_date}</span>
-                        {e.start_time && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {e.start_time}{e.end_time ? ` – ${e.end_time}` : ""}</span>}
+                        {e.start_time && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {e.start_time}{e.end_time ? ` - ${e.end_time}` : ""}</span>}
                         {e.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {e.location}</span>}
                         <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {regCount}</span>
                       </div>
@@ -563,7 +563,7 @@ export default function Events() {
                   {(selectedEvent.start_time || selectedEvent.end_time) && (
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-primary" />
-                      <span>{selectedEvent.start_time}{selectedEvent.end_time ? ` – ${selectedEvent.end_time}` : ""}</span>
+                      <span>{selectedEvent.start_time}{selectedEvent.end_time ? ` - ${selectedEvent.end_time}` : ""}</span>
                     </div>
                   )}
                   {selectedEvent.location && (

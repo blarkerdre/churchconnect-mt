@@ -32,7 +32,7 @@ function table(headers, rows, widths) {
       .map(
         (r) =>
           `<tr>${r
-            .map((c) => `<td>${String(c ?? "").trim() ? escHtml(c) : "&mdash;"}</td>`)
+            .map((c) => `<td>${String(c ?? "").trim() ? escHtml(c) : "-"}</td>`)
             .join("")}</tr>`,
       )
       .join("")}</tbody>
@@ -69,7 +69,7 @@ export function buildReportHtml(report) {
       ${c.logo_url ? `<img class="logo" src="${escHtml(c.logo_url)}" alt="Logo" />` : ""}
       <h1>${escHtml(c.institute_name || "")}</h1>
       <h2 class="plain">${escHtml(c.centre_name || c.church_name || "")}</h2>
-      <h3>${escHtml(c.course_title || "")}${c.course_code ? ` – ${escHtml(c.course_code)}` : ""}</h3>
+      <h3>${escHtml(c.course_title || "")}${c.course_code ? ` - ${escHtml(c.course_code)}` : ""}</h3>
       <h3>${escHtml(c.edition || "")}</h3>
       <p>${escHtml(c.date_range || "")}</p>
     </div>
@@ -92,20 +92,20 @@ export function buildReportHtml(report) {
     <p>Class attendance was ${escHtml(report.class_attendance || "-")}.</p>
 
     <h2>5a. STATISTICS</h2>
-    <p>a. Total number of students, Water Baptised – ${escHtml(report.stats_a?.water_baptised || "0")}</p>
-    <p>b. Total number of students, Holy Ghost Baptised – ${escHtml(report.stats_a?.holy_ghost || "0")}</p>
-    <p>c. Total number of students, New birth – ${escHtml(report.stats_a?.new_birth || "0")}</p>
-    <p>d. Total number of students, Testimonies Recorded – ${escHtml(report.stats_a?.testimonies || "0")}</p>
+    <p>a. Total number of students, Water Baptised - ${escHtml(report.stats_a?.water_baptised || "0")}</p>
+    <p>b. Total number of students, Holy Ghost Baptised - ${escHtml(report.stats_a?.holy_ghost || "0")}</p>
+    <p>c. Total number of students, New birth - ${escHtml(report.stats_a?.new_birth || "0")}</p>
+    <p>d. Total number of students, Testimonies Recorded - ${escHtml(report.stats_a?.testimonies || "0")}</p>
 
     <h2>5b. REGISTRATION STATISTICS</h2>
-    <p>Total number of registration forms received – ${escHtml(report.stats_b?.forms_received || "0")}</p>
-    <p>Total number of registered and confirmed students – ${escHtml(report.stats_b?.registered_confirmed || "0")}</p>
-    <p>Total number of students that completed all the courses and the required test – ${escHtml(report.stats_b?.completed || "0")}</p>
-    <p>Total number of students at Graduation Ceremony – ${escHtml(report.stats_b?.at_graduation || "0")}</p>
-    <p>Total number of absentees – ${escHtml(report.stats_b?.absentees || "0")}</p>
+    <p>Total number of registration forms received - ${escHtml(report.stats_b?.forms_received || "0")}</p>
+    <p>Total number of registered and confirmed students - ${escHtml(report.stats_b?.registered_confirmed || "0")}</p>
+    <p>Total number of students that completed all the courses and the required test - ${escHtml(report.stats_b?.completed || "0")}</p>
+    <p>Total number of students at Graduation Ceremony - ${escHtml(report.stats_b?.at_graduation || "0")}</p>
+    <p>Total number of absentees - ${escHtml(report.stats_b?.absentees || "0")}</p>
 
     <h2>6. NATIONS REPRESENTATION</h2>
-    ${list((report.nations || []).map((n) => `${n.name} – ${n.count}`))}
+    ${list((report.nations || []).map((n) => `${n.name} - ${n.count}`))}
 
     <h2>7. COURSES &amp; LECTURERS</h2>
     ${table(
@@ -144,12 +144,12 @@ export function buildReportHtml(report) {
         r.lecturer,
         r.course,
         r.qc_person,
-        `1. Quality control Rating – ${r.qc_rating || "-"}\n2. Student Average Rating – ${r.student_rating || "-"}`,
+        `1. Quality control Rating - ${r.qc_rating || "-"}\n2. Student Average Rating - ${r.student_rating || "-"}`,
       ]),
       ["25%", "27%", "20%", "28%"],
     )}
 
-    <h2>11. QUALITY CONTROL – FEEDBACK ON LECTURERS</h2>
+    <h2>11. QUALITY CONTROL - FEEDBACK ON LECTURERS</h2>
     ${table(
       ["LECTURER", "COURSE", "QC PERSONNEL", "GENERAL OBSERVATIONS"],
       (report.qc || []).map((r) => [r.lecturer, r.course, r.qc_person, qcObservationCell(r)]),

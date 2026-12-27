@@ -1009,7 +1009,7 @@ export default function PreteensAttendance({ embedded = false }) {
               <p className="text-xs text-muted-foreground">
                 {format(new Date(s.session_date), "EEE d MMM yyyy")}
                 {s.start_time ? ` · ${s.start_time?.slice(0,5)}` : ""}
-                {s.end_time ? ` – ${s.end_time?.slice(0,5)}` : ""}
+                {s.end_time ? ` - ${s.end_time?.slice(0,5)}` : ""}
               </p>
               <p className="text-xs text-muted-foreground">
                 Recorded by {recorderName(s.created_by)}

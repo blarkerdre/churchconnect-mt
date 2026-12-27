@@ -90,7 +90,7 @@ function fmtRange(s) {
   if (!s?.starts_on && !s?.ends_on) return "";
   const f = (d) =>
     d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
-  return [f(s.starts_on), f(s.ends_on)].filter(Boolean).join(" – ");
+  return [f(s.starts_on), f(s.ends_on)].filter(Boolean).join(" - ");
 }
 
 function sessionState(s) {
@@ -585,7 +585,7 @@ export default function CourseReportTab() {
             (template?.centre_name || prev.cover.centre_name || "").toUpperCase(),
           ]
             .filter(Boolean)
-            .join(" – "),
+            .join(" - "),
         honorarium: honorarium.length ? honorarium : prev.honorarium,
         honorarium_matrix: { rate, rows: matrixRows.length ? matrixRows : prev.honorarium_matrix.rows },
         signoff: {
@@ -817,7 +817,7 @@ export default function CourseReportTab() {
           </AccordionItem>
 
           <AccordionItem value="stats" className="border rounded-md px-3">
-            <AccordionTrigger className="text-sm">3–5. Induction, attendance & statistics</AccordionTrigger>
+            <AccordionTrigger className="text-sm">3-5. Induction, attendance & statistics</AccordionTrigger>
             <AccordionContent className="space-y-3 pb-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <TextField label="Induction date" value={report.induction.date} onChange={(v) => set("induction.date", v)} />
@@ -906,7 +906,7 @@ export default function CourseReportTab() {
           <AccordionItem value="honorarium" className="border rounded-md px-3">
             <AccordionTrigger className="text-sm">13. Honorarium recommendation</AccordionTrigger>
             <AccordionContent className="space-y-4 pb-4">
-              <TextField label="Honorarium heading (e.g. BCC COURSE – CARDIFF LEARNING CENTRE)"
+              <TextField label="Honorarium heading (e.g. BCC COURSE - CARDIFF LEARNING CENTRE)"
                 value={report.honorarium_heading} onChange={(v) => set("honorarium_heading", v)} />
               <RowEditor rows={report.honorarium} onChange={(v) => set("honorarium", v)} addLabel="Add course"
                 columns={[
