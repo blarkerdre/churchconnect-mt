@@ -14,6 +14,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/use-toast";
 import MemberFormDialog from "@/components/members/MemberFormDialog";
+import MemberAvatar from "@/components/members/MemberAvatar";
 import RegistrationQRCode from "@/components/members/RegistrationQRCode";
 import BulkImportDialog from "@/components/members/BulkImportDialog";
 import IssueCertificateDialog from "@/components/certificates/IssueCertificateDialog";
@@ -465,9 +466,12 @@ export default function Members() {
                   <tr key={m.id} className="border-b border-border hover:bg-muted/30 transition-colors">
                     <td className="p-3 sm:p-4">
                       <div className="flex items-center gap-2 sm:gap-3">
-                        <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs sm:text-sm shrink-0">
-                          {m.first_name[0]}{m.last_name[0]}
-                        </div>
+                        <MemberAvatar
+                          member={m}
+                          alt={`${m.first_name} ${m.last_name} profile photo`}
+                          className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover shrink-0"
+                          fallbackClassName="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs sm:text-sm shrink-0"
+                        />
                         <div>
                           <p className="font-medium text-foreground">{m.first_name} {m.last_name}</p>
                           <p className="text-xs text-muted-foreground sm:hidden">{m.email}</p>

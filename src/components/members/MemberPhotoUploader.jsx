@@ -3,6 +3,8 @@ import { Camera, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/use-toast";
 import { MemberAvatar } from "@/components/members/MemberAvatar";
+import { useConfirmDelete } from "@/components/shared/DeleteConfirmProvider";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   uploadProfilePhoto,
   removeOldProfilePhoto,
@@ -18,12 +20,20 @@ import {
 export default function MemberPhotoUploader({ member, tenantId, photoUrl, onChange }) {
   const fileRef = useRef(null);
   const [uploading, setUploading] = useState(false);
+  const confirmPassword = useConfirmDelete();
+  const queryClient = useQueryClient();
 
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (!file || !member?.id) return;
+    if (!file || !member?.id || !tenantId || uploading) return;
     setUploading(true);
     try {
+      const confirmed = await confirmPassword({
+        title: "Change member profile photo",
+        description: `Re-enter your own admin account password to change the profile photo for ${member.first_name || ""} ${member.last_name || ""}.`,
+        confirmLabel: "Change photo",
+      });
+      if (!confirmed) return;
       const previousPath = photoUrl || member.photo_url || null;
       // Always use the tenant-scoped `member-<id>` folder: storage RLS only
       // lets admins write there (a member's own uid folder is writable by that
@@ -40,6 +50,8 @@ export default function MemberPhotoUploader({ member, tenantId, photoUrl, onChan
 
       await removeOldProfilePhoto(previousPath, path);
       onChange?.(path);
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      queryClient.invalidateQueries({ queryKey: ["my-member-profile"] });
       toast({ title: "Member photo updated" });
     } catch (err) {
       console.error("Member photo upload error:", err);
@@ -52,8 +64,11 @@ export default function MemberPhotoUploader({ member, tenantId, photoUrl, onChan
 
   return (
     <div className="flex items-center gap-3">
-      <div
-        className="relative shrink-0 cursor-pointer group"
+      <button
+        type="button"
+        aria-label="Change member profile photo"
+        disabled={uploading}
+        className="relative shrink-0 cursor-pointer group disabled:cursor-wait"
         onClick={() => !uploading && fileRef.current?.click()}
       >
         <MemberAvatar
@@ -75,14 +90,16 @@ export default function MemberPhotoUploader({ member, tenantId, photoUrl, onChan
             <Camera className="h-4 w-4 text-primary-foreground" />
           )}
         </div>
-      </div>
+      </button>
       <div className="text-xs text-muted-foreground">
         <p className="font-medium text-foreground">Profile photo</p>
         <p>Tap the avatar to upload a JPG, PNG or WEBP (max 5MB).</p>
+        <p>Your admin account password is required before the photo changes.</p>
       </div>
       <input
         ref={fileRef}
         type="file"
+        aria-label="Choose member profile photo"
         accept={ACCEPTED_PHOTO_TYPES}
         className="hidden"
         onChange={handleUpload}

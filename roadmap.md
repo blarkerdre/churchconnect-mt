@@ -82,3 +82,10 @@ Checked: resend, change password and the confirmation box in the preview (deskto
 - [x] Reports officers keep reading all published announcements (owner's choice).
 
 Checked by rolled-back database trials and automated tests; not tried in the signed-in screens (children check-in search, moving a child to Pre-teens, church sign-up with an existing email).
+
+# Member profile photos
+- [x] Display profile photos in the Members list, with initials as the fallback.
+- [x] Require the admin's password before uploading or changing a member photo; refresh the directory after saving.
+- [x] Test password cancellation, incorrect password and successful confirmation; check desktop and phone views without altering real photos.
+
+Checked: 205 automated tests pass; desktop and phone display sample member photos and initials, request the admin password, and leave photos unchanged after cancellation. Successful upload/save covered by mocked tests; no real member photos changed.
