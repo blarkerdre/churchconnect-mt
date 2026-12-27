@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { registrationMayTidyAccess } from "./rules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -242,9 +243,10 @@ async function queueJoinRequests(
   }
 }
 
-// Grants the signed-in caller "member" access to the church ONLY when they are
-// registering themselves (form email matches their confirmed sign-in email)
-// at a real, active church. Callers registering someone else get nothing.
+// Registration never gives anyone access to a church. Access comes only from
+// signing up at that church, accepting an invitation, or an admin adding the
+// person. For someone who ALREADY has access, this tidies up their role row
+// and profile; for everyone else it does nothing.
 async function ensureTenantAccess(
   supabase: any,
   userId: string | null | undefined,
@@ -255,21 +257,18 @@ async function ensureTenantAccess(
   try {
     const { data: authUser, error: authErr } = await supabase.auth.admin.getUserById(userId);
     const u = authUser?.user;
-    if (authErr || !u?.email || !u.email_confirmed_at) return;
-    if (u.email.trim().toLowerCase() !== formEmail.trim().toLowerCase()) return;
-
-    const { data: tenantRow } = await supabase
-      .from("tenants")
-      .select("id")
-      .eq("id", tenantId)
-      .eq("is_archived", false)
+    const { data: existing } = await supabase
+      .from("tenant_memberships")
+      .select("tenant_id")
+      .eq("user_id", userId)
+      .eq("tenant_id", tenantId)
       .maybeSingle();
-    if (!tenantRow) return;
+    if (!registrationMayTidyAccess({
+      emailConfirmed: !authErr && !!u?.email && !!u?.email_confirmed_at,
+      emailMatches: !!u?.email && u.email.trim().toLowerCase() === formEmail.trim().toLowerCase(),
+      alreadyHasAccess: !!existing,
+    })) return;
 
-    await supabase.from("tenant_memberships").upsert(
-      { user_id: userId, tenant_id: tenantId, role: "member" },
-      { onConflict: "user_id,tenant_id" }
-    );
     await supabase.from("user_roles").upsert(
       { user_id: userId, role: "member", tenant_id: tenantId },
       { onConflict: "user_id,role,tenant_id" }
