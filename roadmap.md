@@ -105,3 +105,9 @@ Checked the church-page guides using in-app navigation as the platform admin, My
 - [x] Refresh and consolidate features, add how-it-works and closing sections; keep personal sign-up dedicated and no pricing section.
 - [x] Optimise logo, phone navigation and buttons; update title and share descriptions.
 - [x] Desktop and 384px phone appearance, navigation and metadata checked; all 221 automated tests pass. No real sign-ups or payments made.
+
+# Follow-up assignment recipients
+- [x] Restrict new-task and reassignment bell, email and SMS alerts to the saved assignee; no alert for unassigned new tasks.
+- [x] Test recipient rules, verify the saved database trigger and deploy the notice sender.
+
+Checked: all 232 automated tests pass, including assigned/unassigned/reassignment cases. Live email/SMS delivery and a real task save were not exercised; no real notices were sent.

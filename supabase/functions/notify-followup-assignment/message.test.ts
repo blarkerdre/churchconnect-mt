@@ -13,6 +13,13 @@ describe("Follow-up notification rules", () => {
   it("assignments go to the responsible worker, not the member receiving care", () => {
     expect(noticeRecipients("assigned",{assigned_to:"worker",created_by:"creator"},"creator")).toEqual(["worker"]);
   });
+  it("new tasks alert only the assigned person and unassigned tasks alert nobody", () => {
+    expect(noticeRecipients("created",{assigned_to:"worker",created_by:"creator"},"creator")).toEqual(["worker"]);
+    expect(noticeRecipients("created",{assigned_to:null,created_by:"creator"},"creator")).toEqual([]);
+  });
+  it("reassignment alerts only the new assignee", () => {
+    expect(noticeRecipients("assigned",{assigned_to:"new-worker",created_by:"creator"},"admin")).toEqual(["new-worker"]);
+  });
   it("status updates reach creator and worker except the person making the change", () => {
     expect(noticeRecipients("status_changed",{assigned_to:"worker",created_by:"creator"},"worker")).toEqual(["creator"]);
   });

@@ -687,6 +687,13 @@
       "when": 1798380413144,
       "tag": "0097_security_batch_seven_checkin_links_and_password_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798416193236,
+      "tag": "0098_followup_assignee_only_notices",
+      "breakpoints": true
     }
   ]
 }

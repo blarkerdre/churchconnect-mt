@@ -23,3 +23,7 @@ it("skips stale status-change jobs",async()=>{state.trusted=true;state.row={assi
 
 it("does not contact a worker who has left the church",async()=>{state.trusted=true;state.belongs=false;state.row={assigned_to:"worker",status:"Pending"};await post();expect(state.delivered).not.toHaveBeenCalled();});
 it("skips email after three messages to that person in a day",async()=>{state.trusted=true;state.emailCount=3;state.row={assigned_to:"worker",status:"Pending"};await post();expect(state.delivered).toHaveBeenCalledWith(expect.objectContaining({contact:{email:null,phone:null}}));});
+
+it("new tasks contact only the saved assignee",async()=>{state.trusted=true;state.row={assigned_to:"worker",created_by:"creator",status:"Pending"};await post({...body,event:"created"});expect(state.delivered).toHaveBeenCalledTimes(1);expect(state.delivered).toHaveBeenCalledWith(expect.objectContaining({contact:{email:"worker@example.test",phone:null}}));});
+it("unassigned new tasks send no email or text",async()=>{state.trusted=true;state.row={assigned_to:null,created_by:"creator",status:"Pending"};await post({...body,event:"created"});expect(state.delivered).not.toHaveBeenCalled();});
+it("reassignment sends once to the new worker only",async()=>{state.trusted=true;state.row={assigned_to:"new-worker",created_by:"creator",status:"Pending"};await post();expect(state.delivered).toHaveBeenCalledTimes(1);});

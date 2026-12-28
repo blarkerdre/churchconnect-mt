@@ -39,17 +39,7 @@ Deno.serve(async req => {
       if (event === "overdue" && !isOverdue(record.status, record.due_date, new Date().toISOString().slice(0,10))) return true;
       if (await tenantSuspended(db, tenantId) || await featureDisabled(db, tenantId, "/followups")) return true;
       const ids = noticeRecipients(event, record, actor);
-      // Derive team recipients from church assignments, never from editable bell rows.
-      if (event === "created") {
-        const [{ data: leaders }, { data: team }] = await Promise.all([
-          db.from("unit_leader_assignments").select("user_id,unit_name").eq("tenant_id",tenantId),
-          db.from("members").select("user_id,church_unit").eq("tenant_id",tenantId).not("user_id","is",null),
-        ]);
-        for (const person of [...(leaders || []).filter(p => p.unit_name?.toLowerCase().replace(/[^a-z]/g,"") === "followup"),
-          ...(team || []).filter(p => /follow[- ]up/i.test(p.church_unit || ""))]) {
-          if (person.user_id && person.user_id !== actor && !ids.includes(person.user_id)) ids.push(person.user_id);
-        }
-      }
+      // Assignment notices go only to the saved assignee, not the whole unit.
       const { data: tenant } = await db.from("tenants").select("name,slug,settings").eq("id",tenantId).maybeSingle();
       if (!tenant) return true;
       const church = tenant.settings?.email_sender_name || tenant.name || "Your church";
