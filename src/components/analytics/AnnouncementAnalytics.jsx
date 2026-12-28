@@ -38,12 +38,8 @@ export default function AnnouncementAnalytics() {
     queryKey: ["announcement-analytics-list", tenantId],
     enabled: !!tenantId,
     queryFn: async () => {
-      const { data, error } = await scopeQuery(
-        supabase
-          .from("announcements")
-          .select("id, title, target_audience, created_at, publish_date, is_published")
-          .order("created_at", { ascending: false })
-      );
+      // Titles, audiences and dates only: the report never loads message text.
+      const { data, error } = await supabase.rpc("announcement_report_list", { _tenant_id: tenantId });
       if (error) throw error;
       return data || [];
     },

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withSessionNotes } from "../_shared/session-notes.ts";
 import { writeAudit } from "../_shared/audit.ts";;
 
 const corsHeaders = {
@@ -48,7 +49,7 @@ async function snapshotTenantData(
         .from(table)
         .select("*")
         .eq("tenant_id", tenantId);
-      snapshot[table] = data || [];
+      snapshot[table] = await withSessionNotes(adminClient, tenantId, table, data || []);
     } catch {
       snapshot[table] = [];
     }

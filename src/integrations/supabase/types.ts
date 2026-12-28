@@ -374,6 +374,43 @@ export type Database = {
           },
         ]
       }
+      attendance_session_reports: {
+        Row: {
+          notes: string
+          session_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          notes: string
+          session_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          notes?: string
+          session_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_session_reports_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "attendance_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_session_reports_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_sessions: {
         Row: {
           created_at: string
@@ -8829,6 +8866,17 @@ export type Database = {
           likes: number
         }[]
       }
+      announcement_report_list: {
+        Args: { _tenant_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          is_published: boolean
+          publish_date: string
+          target_audience: string
+          title: string
+        }[]
+      }
       announcement_visible_to_me: {
         Args: { _audience: string; _tenant_id: string }
         Returns: boolean
@@ -8846,6 +8894,10 @@ export type Database = {
         Returns: undefined
       }
       archive_child: { Args: { _child_id: string }; Returns: undefined }
+      attendance_session_note: {
+        Args: { _session_id: string }
+        Returns: string
+      }
       audit_label_for_table: { Args: { _t: string }; Returns: string }
       audit_module_for_table: { Args: { _t: string }; Returns: string }
       auto_link_member_by_email:
@@ -9601,6 +9653,7 @@ export type Database = {
         Returns: boolean
       }
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_attempted_subject: { Args: { _subject_id: string }; Returns: boolean }
       my_course: { Args: { _course_id: string }; Returns: boolean }
       my_wsf_centre: { Args: { _centre_id: string }; Returns: boolean }
       next_invoice_number: {

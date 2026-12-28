@@ -39,12 +39,18 @@ async function sendForMember(
 ): Promise<{ ok: boolean; error?: string; email?: string }> {
   const { data: member } = await supabase
     .from("members")
-    .select("id, first_name, last_name, email")
+    .select("id, first_name, last_name, user_id")
     .eq("id", memberId)
     .eq("tenant_id", tenant.id)
     .maybeSingle();
   if (!member) return { ok: false, error: "Member not found" };
-  if (!member.email) return { ok: false, error: "No email on file" };
+
+  // Results go only to the student's own confirmed sign-in address, never to
+  // the address typed on the member record, which an admin can change.
+  if (!member.user_id) return { ok: false, error: "This student has no sign-in account yet" };
+  const { data: account } = await supabase.auth.admin.getUserById(member.user_id);
+  const accountEmail = account?.user?.email_confirmed_at ? account.user.email : null;
+  if (!accountEmail) return { ok: false, error: "This student has not confirmed their sign-in email yet" };
 
   // Best attempts to compute overall for the email summary
   const subjectIds = subjects.map((s) => s.id);
@@ -150,7 +156,7 @@ ${resultsUrl}
 `;
 
   const messageId = `statement-${crypto.randomUUID()}`;
-  const recipient = member.email.trim().toLowerCase();
+  const recipient = accountEmail.trim().toLowerCase();
 
   try {
     await sendRawManagedEmail({
@@ -169,7 +175,7 @@ ${resultsUrl}
     return { ok: false, error: (sendErr as Error).message };
   }
 
-  return { ok: true, email: member.email };
+  return { ok: true, email: accountEmail };
 }
 
 Deno.serve(async (req) => {

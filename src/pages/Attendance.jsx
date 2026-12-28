@@ -169,6 +169,19 @@ export default function Attendance() {
 
   const selectedSession = filteredSessions.find(s => s.id === selectedSessionId) || filteredSessions[0];
 
+  // Meeting report notes are private to admins and the meeting's leaders,
+  // so they are fetched separately and only for those people.
+  const canReadMeetingNotes = isAdmin || isUnitLeader || isWSFLeader;
+  const { data: sessionNote = "" } = useQuery({
+    queryKey: ["attendance-session-note", selectedSession?.id, tenantId],
+    enabled: !!selectedSession?.id && !!tenantId && canReadMeetingNotes,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("attendance_session_note", { _session_id: selectedSession.id });
+      if (error) throw error;
+      return data || "";
+    },
+  });
+
   const { data: records = [] } = useQuery({
     queryKey: ["attendance-records", selectedSession?.id, tenantId],
     enabled: !!selectedSession?.id && !!tenantId,
@@ -328,6 +341,7 @@ export default function Attendance() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["attendance-session-note"] });
       toast({ title: "Report saved" });
     },
     onError: (err) => toast({ title: "Error", description: err.message, variant: "destructive" }),
@@ -412,9 +426,9 @@ export default function Attendance() {
   // Sync demoForm when selected session changes
   React.useEffect(() => {
     if (selectedSession) {
-      setDemoForm({ male_count: selectedSession.male_count || 0, female_count: selectedSession.female_count || 0, meeting_notes: selectedSession.notes || "" });
+      setDemoForm({ male_count: selectedSession.male_count || 0, female_count: selectedSession.female_count || 0, meeting_notes: sessionNote || "" });
     }
-  }, [selectedSession?.id]);
+  }, [selectedSession?.id, sessionNote]);
 
   return (
     <div className="space-y-6">
@@ -652,10 +666,10 @@ export default function Attendance() {
                           <p className="text-[11px] text-muted-foreground">Total</p>
                         </div>
                       </div>
-                      {selectedSession.notes && (
+                      {sessionNote && (
                         <div>
                           <Label className="text-xs text-muted-foreground">Meeting Notes</Label>
-                          <p className="text-sm text-foreground mt-1 whitespace-pre-wrap bg-muted/50 rounded-lg p-3 border border-border">{selectedSession.notes}</p>
+                          <p className="text-sm text-foreground mt-1 whitespace-pre-wrap bg-muted/50 rounded-lg p-3 border border-border">{sessionNote}</p>
                         </div>
                       )}
                     </>

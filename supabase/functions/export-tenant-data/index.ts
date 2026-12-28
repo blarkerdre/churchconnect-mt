@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withSessionNotes } from "../_shared/session-notes.ts";
 import { writeAudit } from "../_shared/audit.ts";;
 
 const corsHeaders = {
@@ -114,7 +115,7 @@ Deno.serve(async (req) => {
           console.error(`Error exporting ${table}:`, error.message);
           exportData[table] = [];
         } else {
-          exportData[table] = data || [];
+          exportData[table] = await withSessionNotes(adminClient, tenant_id, table, data || []);
         }
       } catch (e) {
         console.error(`Table ${table} not found or error:`, e);
