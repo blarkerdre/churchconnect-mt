@@ -722,6 +722,13 @@
       "when": 1798555608862,
       "tag": "0102_security_batch_nine_followup_texts_events_and_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1798557712402,
+      "tag": "0103_personal_bible_trivia",
+      "breakpoints": true
     }
   ]
 }

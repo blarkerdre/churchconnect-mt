@@ -9,8 +9,10 @@ import { useTenant } from "@/contexts/TenantContext";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Church, CreditCard, KeyRound, Lock, LogOut, Loader2 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BookOpen, Church, CreditCard, KeyRound, Lock, LogOut, Loader2, Trophy } from "lucide-react";
 import ChangePasswordDialog from "@/components/personalnotes/ChangePasswordDialog";
+import PersonalTrivia from "@/components/personalnotes/PersonalTrivia";
 import SermonNotes from "@/pages/SermonNotes";
 import { TourProvider } from "@/components/tour/TourProvider";
 import ModuleTour from "@/components/tour/ModuleTour";
@@ -236,7 +238,22 @@ export default function PersonalNotes() {
           )}
         </section>
 
-        <SermonNotes personal readOnly={!canWrite} />
+        <Tabs defaultValue="notes" className="space-y-4">
+          <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-grid">
+            <TabsTrigger value="notes" className="flex items-center gap-1.5">
+              <BookOpen className="h-4 w-4" /> Sermon Notes
+            </TabsTrigger>
+            <TabsTrigger value="trivia" className="flex items-center gap-1.5">
+              <Trophy className="h-4 w-4" /> Bible Trivia
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="notes" className="mt-0">
+            <SermonNotes personal readOnly={!canWrite} />
+          </TabsContent>
+          <TabsContent value="trivia" className="mt-0">
+            <PersonalTrivia readOnly={!canWrite} />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
     </TourProvider>

@@ -4791,6 +4791,71 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_trivia_attempts: {
+        Row: {
+          correct_count: number
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          quiz_date: string
+          score: number
+          total_count: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          correct_count: number
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          quiz_date: string
+          score: number
+          total_count: number
+          user_id: string
+        }
+        Update: {
+          correct_count?: number
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          quiz_date?: string
+          score?: number
+          total_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      personal_trivia_streaks: {
+        Row: {
+          current_streak: number
+          last_played_date: string | null
+          longest_streak: number
+          quizzes_completed: number
+          total_points: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          current_streak?: number
+          last_played_date?: string | null
+          longest_streak?: number
+          quizzes_completed?: number
+          total_points?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          current_streak?: number
+          last_played_date?: string | null
+          longest_streak?: number
+          quizzes_completed?: number
+          total_points?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       pickup_locations: {
         Row: {
           address: string
@@ -9794,6 +9859,14 @@ export type Database = {
       purge_old_analytics_page_views: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      record_personal_trivia_attempt: {
+        Args: {
+          _correct_count: number
+          _duration_seconds?: number
+          _total_count: number
+        }
+        Returns: Json
       }
       register_walkin_family:
         | {
