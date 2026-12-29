@@ -53,7 +53,14 @@ export function sanitizeNoteHtml(html) {
   return root.innerHTML;
 }
 
-function buildHtml({ note, logo, churchName }) {
+// Only inline raster pictures may be used as the print logo: anything else
+// (scripts, SVG, text with quotes) is dropped before it reaches the print page.
+const SAFE_LOGO = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
+export function safeLogoSrc(logo) {
+  return typeof logo === "string" && SAFE_LOGO.test(logo) ? logo : null;
+}
+
+export function buildHtml({ note, logo, churchName }) {
   const meta = [
     note.speaker ? ["Speaker", note.speaker] : null,
     note.category ? ["Category", note.category] : null,
@@ -87,7 +94,7 @@ function buildHtml({ note, logo, churchName }) {
 </style></head>
 <body>
   <header>
-    ${logo ? `<img src="${logo}" alt="" />` : ""}
+    ${safeLogoSrc(logo) ? `<img src="${escHtml(safeLogoSrc(logo))}" alt="" />` : ""}
     <div class="church">${escHtml(churchName || "")}</div>
   </header>
   <h1>${escHtml(note.title || "Untitled note")}</h1>

@@ -204,7 +204,9 @@ Deno.serve(async (req) => {
           .eq("id", msg.id);
         sent++;
       } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : "Unknown error";
+        // Phone numbers never go back to the caller or into the saved error text.
+        const errorMsg = (err instanceof Error ? err.message : "Unknown error")
+          .replace(/\+?\d[\d\s().-]{6,}\d/g, "[number hidden]");
         console.error(`Failed to send message ${msg.id}:`, errorMsg);
 
         await supabase
@@ -257,7 +259,7 @@ async function sendSms(
   if (/^0[1-9]\d{9,10}$/.test(phone)) phone = "+44" + phone.slice(1);
   if (!phone.startsWith("+")) phone = "+" + phone;
   if (!/^\+[1-9]\d{6,14}$/.test(phone)) {
-    throw new Error(`Invalid or missing phone number: "${msg.recipient_phone}"`);
+    throw new Error("This person has no valid phone number on file");
   }
 
   let messageSid: string | null = null;

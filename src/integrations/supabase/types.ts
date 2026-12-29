@@ -10042,6 +10042,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      session_account_disabled: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       session_open_for_self_checkin: {
         Args: { _session_id: string }
         Returns: boolean

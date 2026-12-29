@@ -23,3 +23,16 @@ describe("sanitizeNoteHtml", () => {
     expect(clean).toBe('<p>Read <span class="ref">John 3:16</span></p>');
   });
 });
+
+describe("print logo", () => {
+  it("accepts only inline raster pictures and escapes them into the page", async () => {
+    const { safeLogoSrc, buildHtml } = await import("./sermon-note-print");
+    expect(safeLogoSrc("data:image/png;base64,iVBORw0KGgo=")).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(safeLogoSrc('data:image/png;base64,AAAA" onerror="alert(1)')).toBeNull();
+    expect(safeLogoSrc("data:image/svg+xml;base64,PHN2Zz4=")).toBeNull();
+    expect(safeLogoSrc("data:text/html,<script>alert(1)</script>")).toBeNull();
+    const html = buildHtml({ note: { title: "T", content: "<p>x</p>" }, logo: 'data:image/png;base64,AAAA"><script>alert(1)</script>', churchName: "C" });
+    expect(html).not.toContain("<script>alert(1)</script>");
+    expect(html).not.toContain("<img src=");
+  });
+});
