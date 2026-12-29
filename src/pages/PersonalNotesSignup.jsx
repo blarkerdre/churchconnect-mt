@@ -122,10 +122,12 @@ export default function PersonalNotesSignup({ embedded = false }) {
           </ul>
           {plan?.is_enabled && (
             <p className="mt-6 text-lg font-semibold text-foreground">
-              {formatPlanPrice(plan)}
-              {plan.trial_days > 0 && (
-                <span className="ml-2 text-sm font-normal text-muted-foreground">after a {plan.trial_days}-day free trial</span>
-              )}
+              {plan.trial_days > 0 ? (
+                <>
+                  {plan.trial_days}-day free trial
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">then {formatPlanPrice(plan)}</span>
+                </>
+              ) : formatPlanPrice(plan)}
             </p>
           )}
         </div>
@@ -133,7 +135,13 @@ export default function PersonalNotesSignup({ embedded = false }) {
         <Card className="border-0 shadow-lg">
           <CardHeader>
             <CardTitle className="font-display text-xl">{user ? "Your sermon notes" : "Create your account"}</CardTitle>
-            <CardDescription>{user ? "Open your notes with your existing account." : "You choose your plan after confirming your email."}</CardDescription>
+            <CardDescription>
+              {user
+                ? "Open your notes with your existing account."
+                : plan?.trial_days > 0
+                  ? "Your free trial starts as soon as you confirm your email - no card needed."
+                  : "You choose your plan after confirming your email."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -154,7 +162,12 @@ export default function PersonalNotesSignup({ embedded = false }) {
                 <CheckCircle2 className="h-4 w-4 text-green-600" />
                 <AlertTitle>Check your email</AlertTitle>
                 <AlertDescription className="space-y-3">
-                  <p>We sent a confirmation link to {form.email}. Open it, then sign in to start your plan.</p>
+                  <p>
+                    We sent a confirmation link to {form.email}.{" "}
+                    {plan?.trial_days > 0
+                      ? "Open it, then sign in to start your free trial."
+                      : "Open it, then sign in to start your plan."}
+                  </p>
                   <div>
                     <p className="text-sm">Didn't get it?</p>
                     <Button type="button" size="sm" variant="outline" className="mt-1" onClick={resend} disabled={resending || wait > 0}>

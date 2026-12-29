@@ -4,16 +4,32 @@
 
 // Matches the database rule in can_write_sermon_notes().
 export const PERSONAL_NOTES_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
+const MIN_STRIPE_TRIAL_END_MS = 48 * 60 * 60 * 1000;
 const LIVE = ["active", "trialing", "past_due", "unpaid", "incomplete"];
 
 export function personalNotesActive(
-  row: { status?: string | null; current_period_end?: string | null } | null | undefined,
+  row: { status?: string | null; stripe_subscription_id?: string | null; current_period_end?: string | null } | null | undefined,
   now: number = Date.now(),
 ): boolean {
   if (!row || !row.current_period_end) return false;
   if (row.status !== "active" && row.status !== "trialing") return false;
   const end = Date.parse(row.current_period_end);
-  return Number.isFinite(end) && end > now - PERSONAL_NOTES_GRACE_MS;
+  const isCardlessTrial = row.status === "trialing" && !row.stripe_subscription_id;
+  const grace = isCardlessTrial ? 0 : PERSONAL_NOTES_GRACE_MS;
+  return Number.isFinite(end) && end > now - grace;
+}
+
+// When someone subscribes during a no-card free trial, carry over any remaining
+// trial (Stripe requires trial_end to be at least 48 hours ahead). Once the trial
+// has ended (or has under 48h left), billing starts right away with no second trial.
+export function checkoutTrialEnd(
+  row: { status?: string | null; stripe_subscription_id?: string | null; current_period_end?: string | null } | null | undefined,
+  now: number = Date.now(),
+): number | undefined {
+  if (!row || row.status !== "trialing" || row.stripe_subscription_id || !row.current_period_end) return undefined;
+  const end = Date.parse(row.current_period_end);
+  if (!Number.isFinite(end) || end - now < MIN_STRIPE_TRIAL_END_MS) return undefined;
+  return Math.floor(end / 1000);
 }
 
 // A platform admin's override: "grant" gives access without a paid plan, "block" switches a paid
@@ -59,6 +75,9 @@ export async function syncPersonalNotes(db: any, stripe: any, userId: string) {
   const list = await stripe.subscriptions.list({ customer: row.stripe_customer_id, status: "all", limit: 20 });
   const mine = list.data.filter((s: any) => s.metadata?.type === "personal_notes" && s.metadata?.user_id === userId);
   const current: any = pickCurrentSubscription(mine);
+  // If they opened checkout during a no-card trial and backed out without paying,
+  // keep their remaining free trial intact instead of resetting it to "none".
+  if (!current && row.status === "trialing" && !row.stripe_subscription_id) return row;
   const payload = current
     ? { status: current.status, stripe_subscription_id: current.id, current_period_end: subscriptionPeriodEnd(current), cancel_at_period_end: !!current.cancel_at_period_end }
     : { status: "none", stripe_subscription_id: null, current_period_end: null, cancel_at_period_end: false };

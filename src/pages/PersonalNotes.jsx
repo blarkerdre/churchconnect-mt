@@ -68,6 +68,8 @@ export default function PersonalNotes() {
   const canWrite = active || !!church || isSuperAdmin;
   const plan = status?.plan;
   const sub = status?.subscription;
+  const isCardlessTrial = sub?.status === "trialing" && !sub?.has_stripe_subscription;
+  const hasPaidSubscription = planActive && !!sub?.has_stripe_subscription;
 
   const go = async (action) => {
     setBusy(action);
@@ -113,13 +115,13 @@ export default function PersonalNotes() {
             <AlertDescription className="space-y-2">
               <p>
                 Your notes and folders have come with you, and Sermon Notes is included with your church.
-                {planActive && " You no longer need your personal plan, so you can cancel it whenever you like."}
+                {hasPaidSubscription && " You no longer need your personal plan, so you can cancel it whenever you like."}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" asChild>
                   <Link to={`/t/${church.slug}/sermon-notes`}>Open my church</Link>
                 </Button>
-                {planActive && (
+                {hasPaidSubscription && (
                   <Button size="sm" variant="outline" onClick={() => go("portal")} disabled={!!busy}>
                     Cancel personal plan
                   </Button>
@@ -173,14 +175,29 @@ export default function PersonalNotes() {
                 </p>
                 {sub?.current_period_end && (
                   <p className="text-sm text-muted-foreground">
-                    {sub.cancel_at_period_end ? "Ends on " : sub.status === "trialing" ? "First payment on " : "Renews on "}
+                    {isCardlessTrial
+                      ? "Free trial ends on "
+                      : sub.cancel_at_period_end
+                        ? "Ends on "
+                        : sub.status === "trialing"
+                          ? "First payment on "
+                          : "Renews on "}
                     {format(new Date(sub.current_period_end), "PPP")}
+                    {isCardlessTrial && plan?.is_enabled ? `. Subscribe anytime (${formatPlanPrice(plan)}) to keep adding notes afterwards.` : ""}
                   </p>
                 )}
               </div>
-              <Button size="sm" variant="outline" onClick={() => go("portal")} disabled={!!busy}>
-                <CreditCard className="mr-1 h-4 w-4" /> Manage plan
-              </Button>
+              {isCardlessTrial ? (
+                plan?.is_enabled && (
+                  <Button size="sm" onClick={() => go("checkout")} disabled={!!busy}>
+                    {busy === "checkout" ? "Opening..." : "Subscribe"}
+                  </Button>
+                )
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => go("portal")} disabled={!!busy}>
+                  <CreditCard className="mr-1 h-4 w-4" /> Manage plan
+                </Button>
+              )}
             </div>
           ) : payment === "success" ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Confirming your payment...</p>
@@ -191,13 +208,19 @@ export default function PersonalNotes() {
               <div>
                 <p className="flex items-center gap-2 font-semibold">
                   <Lock className="h-4 w-4" />
-                  {sub?.status === "past_due" || sub?.status === "unpaid" ? "Your last payment didn't go through" : "Start your personal plan"}
+                  {sub?.status === "past_due" || sub?.status === "unpaid"
+                    ? "Your last payment didn't go through"
+                    : isCardlessTrial
+                      ? "Your free trial has ended"
+                      : "Start your personal plan"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {status?.has_billing_account && sub && sub.status !== "none"
-                    ? "Your notes are safe and you can still read them. Renew to add or edit notes."
-                    : "A plan is needed to add or edit notes."}
-                  {plan?.is_enabled && ` ${formatPlanPrice(plan)}${plan.trial_days > 0 ? `, after a ${plan.trial_days}-day free trial` : ""}.`}
+                  {isCardlessTrial
+                    ? "Your notes are safe and you can still read or delete them. Subscribe to keep adding or editing notes."
+                    : status?.has_billing_account && sub && sub.status !== "none"
+                      ? "Your notes are safe and you can still read them. Renew to add or edit notes."
+                      : "A plan is needed to add or edit notes."}
+                  {plan?.is_enabled && ` ${formatPlanPrice(plan)}.`}
                 </p>
               </div>
               {sub?.status === "past_due" || sub?.status === "unpaid" ? (

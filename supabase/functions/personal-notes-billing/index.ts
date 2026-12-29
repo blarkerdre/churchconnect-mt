@@ -4,7 +4,7 @@ import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
-import { overrideInEffect, personalNotesAccess, personalNotesActive, syncPersonalNotes } from "../_shared/personal-notes.ts";
+import { checkoutTrialEnd, overrideInEffect, personalNotesAccess, personalNotesActive, syncPersonalNotes } from "../_shared/personal-notes.ts";
 
 const Body = z.object({ action: z.enum(["status", "checkout", "portal"]) });
 
@@ -50,7 +50,12 @@ Deno.serve(async (req) => {
         plan_active: planActive,
         // The admin's note about why is never sent to the person.
         override: override ? { mode: override, expires_at: overrideRow?.expires_at || null } : null,
-        subscription: row ? { status: row.status, current_period_end: row.current_period_end, cancel_at_period_end: row.cancel_at_period_end } : null,
+        subscription: row ? {
+          status: row.status,
+          current_period_end: row.current_period_end,
+          cancel_at_period_end: row.cancel_at_period_end,
+          has_stripe_subscription: !!row.stripe_subscription_id,
+        } : null,
         has_billing_account: !!row?.stripe_customer_id,
       });
     }
@@ -68,7 +73,8 @@ Deno.serve(async (req) => {
     if (!plan?.is_enabled) return json({ error: "Personal Sermon Notes is not open for new subscribers right now." }, 403);
     if (!user.email_confirmed_at) return json({ error: "Please confirm your email address first." }, 403);
     if (override === "block") return json({ error: "An administrator has paused your personal plan, so you can't subscribe right now." }, 403);
-    if (planActive || ["past_due", "unpaid", "incomplete"].includes(row?.status || "")) {
+    const hasStripePlan = !!row?.stripe_subscription_id && (planActive || ["past_due", "unpaid", "incomplete"].includes(row?.status || ""));
+    if (hasStripePlan) {
       return json({ error: "You already have a personal plan. Use Manage plan instead." }, 409);
     }
 
@@ -82,6 +88,7 @@ Deno.serve(async (req) => {
     }
 
     const meta = { type: "personal_notes", user_id: user.id };
+    const trialEnd = checkoutTrialEnd(row);
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: "subscription",
@@ -95,7 +102,7 @@ Deno.serve(async (req) => {
         },
       }],
       metadata: meta,
-      subscription_data: { metadata: meta, ...(plan.trial_days > 0 ? { trial_period_days: plan.trial_days } : {}) },
+      subscription_data: { metadata: meta, ...(trialEnd ? { trial_end: trialEnd } : {}) },
       success_url: `${origin}/my-notes?payment=success`,
       cancel_url: `${origin}/my-notes?payment=cancelled`,
     });

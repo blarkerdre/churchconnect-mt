@@ -108,7 +108,7 @@ export default function PersonalNotesPlanCard() {
             </div>
             <p className="text-sm text-muted-foreground">
               Currently: {plan?.is_enabled ? formatPlanPrice(plan) : "switched off"}
-              {plan?.is_enabled && plan.trial_days > 0 ? `, after a ${plan.trial_days}-day free trial` : ""}.
+              {plan?.is_enabled && plan.trial_days > 0 ? `, after a ${plan.trial_days}-day free trial (starts on email confirmation, no card up front)` : ""}.
               Changes apply to new subscribers; people already subscribed keep the price they started on.
             </p>
             <Button onClick={save} disabled={saving}>{saving ? "Saving..." : "Save personal plan"}</Button>

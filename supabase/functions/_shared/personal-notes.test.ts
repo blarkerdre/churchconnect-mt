@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { overrideInEffect, personalNotesAccess, personalNotesActive, pickCurrentSubscription, subscriptionPeriodEnd } from "./personal-notes.ts";
+import { checkoutTrialEnd, overrideInEffect, personalNotesAccess, personalNotesActive, pickCurrentSubscription, subscriptionPeriodEnd } from "./personal-notes.ts";
 
 const now = Date.parse("2026-12-26T12:00:00Z");
 const day = 24 * 60 * 60 * 1000;
@@ -13,6 +13,23 @@ describe("personal Sermon Notes plan", () => {
   it("a paid plan or a free trial allows writing", () => {
     expect(personalNotesActive({ status: "active", current_period_end: at(now + 10 * day) }, now)).toBe(true);
     expect(personalNotesActive({ status: "trialing", current_period_end: at(now + 5 * day) }, now)).toBe(true);
+  });
+  it("a no-card free trial ends right at its end date with no extra grace days", () => {
+    expect(personalNotesActive({ status: "trialing", stripe_subscription_id: null, current_period_end: at(now + 1000) }, now)).toBe(true);
+    expect(personalNotesActive({ status: "trialing", stripe_subscription_id: null, current_period_end: at(now - 1000) }, now)).toBe(false);
+    expect(personalNotesActive({ status: "trialing", stripe_subscription_id: "sub_1", current_period_end: at(now - 2 * day) }, now)).toBe(true);
+  });
+  it("subscribing during a no-card trial keeps remaining days when 48h+ remain, and starts billing right away after the trial", () => {
+    const inFiveDays = now + 5 * day;
+    expect(checkoutTrialEnd({ status: "trialing", stripe_subscription_id: null, current_period_end: at(inFiveDays) }, now))
+      .toBe(Math.floor(inFiveDays / 1000));
+    expect(checkoutTrialEnd({ status: "trialing", stripe_subscription_id: null, current_period_end: at(now + day) }, now))
+      .toBeUndefined();
+    expect(checkoutTrialEnd({ status: "trialing", stripe_subscription_id: null, current_period_end: at(now - day) }, now))
+      .toBeUndefined();
+    expect(checkoutTrialEnd({ status: "trialing", stripe_subscription_id: "sub_1", current_period_end: at(inFiveDays) }, now))
+      .toBeUndefined();
+    expect(checkoutTrialEnd(null, now)).toBeUndefined();
   });
   it("a cancelled or failed-payment plan is read-only", () => {
     expect(personalNotesActive({ status: "canceled", current_period_end: at(now + 10 * day) }, now)).toBe(false);

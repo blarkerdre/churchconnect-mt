@@ -260,12 +260,12 @@ export default function PersonalNotesUsersCard() {
                           <DropdownMenuItem disabled={!u.has_billing_account} onClick={() => run("refresh", u, "Plan checked and up to date.")}>
                             <RefreshCw className="mr-2 h-3.5 w-3.5" /> Check plan again
                           </DropdownMenuItem>
-                          {running && !u.cancel_at_period_end && (
+                          {running && u.has_billing_account && !u.cancel_at_period_end && (
                             <DropdownMenuItem onClick={() => endPlan(u)}>
                               <XCircle className="mr-2 h-3.5 w-3.5" /> End plan
                             </DropdownMenuItem>
                           )}
-                          {running && u.cancel_at_period_end && (
+                          {running && u.has_billing_account && u.cancel_at_period_end && (
                             <DropdownMenuItem onClick={() => run("resume", u, "The plan will keep renewing.")}>
                               <Undo2 className="mr-2 h-3.5 w-3.5" /> Keep plan going
                             </DropdownMenuItem>

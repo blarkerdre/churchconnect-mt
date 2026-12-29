@@ -708,6 +708,13 @@
       "when": 1798417670225,
       "tag": "0100_meeting_report_notes_private_store_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798553818191,
+      "tag": "0101_personal_notes_no_card_trial_on_confirm",
+      "breakpoints": true
     }
   ]
 }
