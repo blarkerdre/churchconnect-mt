@@ -715,6 +715,13 @@
       "when": 1798553818191,
       "tag": "0101_personal_notes_no_card_trial_on_confirm",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798555608862,
+      "tag": "0102_security_batch_nine_followup_texts_events_and_settings",
+      "breakpoints": true
     }
   ]
 }

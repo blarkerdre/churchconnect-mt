@@ -4,6 +4,7 @@ import { sendLoggedTemplateEmail } from "../_shared/managed-email.ts";
 import { assertSmsQuota, QuotaExceededError } from "../_shared/sms-quota.ts";
 import { validateOutboundUrl, validateMethod } from "../_shared/url-validator.ts";
 import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
+import { authorMayMessageFollowup } from "./rules.ts";
 import { scheduledSmsContentProblem, callerMfaSatisfied, tenantSuspended, SUSPENDED_MESSAGE, authorIsChurchAdmin, followupSmsLastDay, FOLLOWUP_DAILY_SMS_LIMIT, smsSentBySenderLastDay, NON_ADMIN_DAILY_SMS_LIMIT } from "../_shared/sender-guard.ts";
 
 const corsHeaders = {
@@ -123,11 +124,16 @@ Deno.serve(async (req) => {
         // phone number or email typed into the scheduled message row.
         const { data: fu } = await supabase
           .from("followups")
-          .select("member_id, tenant_id")
+          .select("member_id, tenant_id, assigned_to, created_by")
           .eq("id", msg.followup_id)
           .maybeSingle();
         if (!fu?.member_id || !msg.tenant_id || fu.tenant_id !== msg.tenant_id) {
           throw new Error("Follow-up recipient could not be verified");
+        }
+        // A non-admin author may only message people on follow-ups that are
+        // assigned to them or that they created (checked again at send time).
+        if (!authorMayMessageFollowup(msg.created_by ?? null, fu, await authorIsChurchAdmin(supabase, msg.created_by ?? null, msg.tenant_id))) {
+          throw new Error("The author is no longer assigned to this follow-up");
         }
         const { data: person } = await supabase
           .from("members")

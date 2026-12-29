@@ -9122,6 +9122,10 @@ export type Database = {
         Args: { _tenant_id: string }
         Returns: undefined
       }
+      event_visible_to_me: {
+        Args: { _audience: string; _tenant_id: string }
+        Returns: boolean
+      }
       expire_stale_followup_messages: {
         Args: Record<PropertyKey, never>
         Returns: undefined

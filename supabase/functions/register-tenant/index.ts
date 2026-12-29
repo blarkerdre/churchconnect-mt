@@ -5,6 +5,37 @@ import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // Tells platform admins about a new church, only once its owner has proven their email.
+// Welcome email for the new church owner, sent only once their address is confirmed.
+async function sendOwnerWelcome(admin: any, tenantId: string) {
+  const { data: tenant } = await admin.from("tenants").select("id, name, slug").eq("id", tenantId).maybeSingle();
+  if (!tenant) return false;
+  const { data: owner } = await admin.from("tenant_memberships").select("user_id").eq("tenant_id", tenantId).eq("role", "owner").limit(1).maybeSingle();
+  if (!owner?.user_id) return false;
+  const { data: ownerUser } = await admin.auth.admin.getUserById(owner.user_id);
+  const email = ownerUser?.user?.email;
+  if (!email || !ownerUser.user.email_confirmed_at) return false;
+  const { data: profile } = await admin.from("profiles").select("full_name").eq("user_id", owner.user_id).maybeSingle();
+  try {
+    await sendLoggedTemplateEmail({
+      supabase: admin,
+      templateName: "tenant-welcome",
+      to: email,
+      idempotencyKey: `tenant-welcome-${tenant.id}`,
+      tenantId: tenant.id,
+      templateData: {
+        name: profile?.full_name || email,
+        churchName: tenant.name,
+        slug: tenant.slug,
+        loginUrl: `https://app.churchmanagementsuite.org/t/${tenant.slug}/auth`,
+      },
+    });
+    return true;
+  } catch (e) {
+    console.error("Failed to send welcome email:", (e as Error).message);
+    return false;
+  }
+}
+
 async function notifyPlatformAdmins(admin: any, tenantId: string) {
   const { data: tenant } = await admin.from("tenants").select("id, name, slug, created_at").eq("id", tenantId).maybeSingle();
   if (!tenant) return false;
@@ -72,6 +103,7 @@ Deno.serve(async (req) => {
       if (!UUID_RE.test(tenantId)) {
         return new Response(JSON.stringify({ error: "Invalid church" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
+      await sendOwnerWelcome(admin, tenantId);
       const notified = await notifyPlatformAdmins(admin, tenantId);
       return new Response(JSON.stringify({ success: true, notified }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -288,7 +320,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // 8. Send welcome email to the new tenant admin
+    // 8. Send the confirmation email
     const loginUrl = `https://app.churchmanagementsuite.org/t/${slug}/auth`;
     // Confirmation link for the new account (same email normal sign-ups receive).
     try {
@@ -299,23 +331,8 @@ Deno.serve(async (req) => {
     } catch (e) {
       console.error("register-tenant: confirmation email failed:", (e as Error).message);
     }
-    try {
-      await sendLoggedTemplateEmail({
-        supabase: admin,
-        templateName: "tenant-welcome",
-        to: admin_email,
-        idempotencyKey: `tenant-welcome-${tenant.id}`,
-        tenantId: tenant.id,
-        templateData: {
-          name: admin_full_name || admin_email,
-          churchName: church_name,
-          slug,
-          loginUrl,
-        },
-      });
-    } catch (e) {
-      console.error("Failed to send welcome email:", e);
-    }
+    // The welcome email is sent only after the address is confirmed (the
+    // "owner_confirmed" job), so nobody can aim it at someone else's inbox.
 
     // 9. Platform admins are told about the new church after the owner confirms
     // their email (the "owner_confirmed" job above), not on an unproven request.
