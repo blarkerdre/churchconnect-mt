@@ -1,4 +1,5 @@
 # Broadcast On-Screen Alert management
+- [x] Protect Personal Sermon Notes accounts, subscriptions and overrides from daily orphan cleanup, including expired plans; 16 tests passed and the job was deployed. Both current accounts qualify; no live cleanup/deletion was run.
 - [x] Add draft and saved previews, edit, activate/deactivate and password-confirmed delete.
 - [x] Check access policy and delete trigger, 166 tests, desktop/mobile preview, mocked editing/activation and password-prompt cancellation; no real alerts broadcast or deleted.
 

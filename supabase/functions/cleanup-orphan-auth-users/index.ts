@@ -1,8 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders as sdkCorsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { personalAccountProtected } from "./rules.ts";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+  ...sdkCorsHeaders,
+  "Access-Control-Allow-Headers": `${sdkCorsHeaders["Access-Control-Allow-Headers"]}, x-cron-secret`,
 };
 
 Deno.serve(async (req) => {
@@ -42,6 +44,19 @@ Deno.serve(async (req) => {
       for (const u of users) {
         scanned++;
 
+        // Personal users intentionally have no church, even after a plan lapses.
+        // Check before any profile, role, reference or account is removed.
+        try {
+          if (await personalAccountProtected(supabase, u)) {
+            skipped++;
+            continue;
+          }
+        } catch {
+          errors.push({ id: u.id, error: "Unable to verify personal account protection; cleanup skipped." });
+          skipped++;
+          continue;
+        }
+
         // Skip accounts younger than 24h
         const createdAtMs = u.created_at ? new Date(u.created_at).getTime() : now;
         if (now - createdAtMs < CUTOFF_MS) {
@@ -57,20 +72,30 @@ Deno.serve(async (req) => {
         }
 
         // Skip if the user still belongs to any tenant
-        const { count: membershipCount } = await supabase
+        const { count: membershipCount, error: membershipError } = await supabase
           .from("tenant_memberships")
           .select("id", { count: "exact", head: true })
           .eq("user_id", u.id);
+        if (membershipError || membershipCount == null) {
+          errors.push({ id: u.id, error: "Unable to verify church membership; cleanup skipped." });
+          skipped++;
+          continue;
+        }
         if ((membershipCount ?? 0) > 0) {
           skipped++;
           continue;
         }
 
         // Skip super_admins even if they have no tenant memberships
-        const { data: isSuperAdmin } = await supabase.rpc("has_role", {
+        const { data: isSuperAdmin, error: roleError } = await supabase.rpc("has_role", {
           _user_id: u.id,
           _role: "super_admin",
         });
+        if (roleError || typeof isSuperAdmin !== "boolean") {
+          errors.push({ id: u.id, error: "Unable to verify account role; cleanup skipped." });
+          skipped++;
+          continue;
+        }
         if (isSuperAdmin) {
           skipped++;
           continue;
