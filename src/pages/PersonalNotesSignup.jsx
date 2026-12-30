@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { BookOpen, CheckCircle2, FolderOpen, Printer, Church, Eye, EyeOff } from "lucide-react";
 import { formatPlanPrice } from "@/lib/personal-notes";
+import usePersonalNotesApp from "@/hooks/usePersonalNotesApp";
 
 const POINTS = [
   { icon: BookOpen, text: "Write and format notes for every sermon you hear" },
@@ -19,6 +20,7 @@ const POINTS = [
 ];
 
 export default function PersonalNotesSignup({ embedded = false }) {
+  usePersonalNotesApp();
   const { user, loading } = useAuth();
   const [form, setForm] = useState({ fullName: "", email: "", password: "" });
   const [submitting, setSubmitting] = useState(false);

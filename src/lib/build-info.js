@@ -38,6 +38,8 @@ export function formatBuildStamp() {
  * - Reloads with a cache-bust query param so the HTML is refetched fresh.
  */
 export async function forceRefresh() {
+  // Offline there is nothing newer to fetch; keep the saved copy of the app.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
   try {
     if ("serviceWorker" in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();

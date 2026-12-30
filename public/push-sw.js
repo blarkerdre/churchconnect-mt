@@ -1,24 +1,14 @@
-// Notification service worker: shows phone/desktop notifications for web push.
-// It does NOT cache the app (keeps clearing legacy app-shell caches).
-function isLegacyAppCache(name) {
-  return (
-    /^html-v\d+$/.test(name) ||
-    /^assets-v\d+$/.test(name) ||
-    ((/(^|-)precache-v\d+-|(^|-)runtime-|(^|-)googleAnalytics-/).test(name) &&
-      name.endsWith(self.registration.scope))
-  );
-}
-
-self.addEventListener("install", () => self.skipWaiting());
-
+// Notification handlers: show phone/desktop notifications for web push.
+// Loaded by the app's service worker (/sw.js); it does not cache anything itself.
 self.addEventListener("activate", (event) =>
   event.waitUntil(
     (async () => {
       try {
+        // Caches left behind by a much older version of the app.
         const names = await caches.keys();
-        await Promise.allSettled(names.filter(isLegacyAppCache).map((n) => caches.delete(n)));
+        const old = names.filter((n) => /^html-v\d+$/.test(n) || /^assets-v\d+$/.test(n));
+        await Promise.allSettled(old.map((n) => caches.delete(n)));
       } catch { /* ignore */ }
-      await self.clients.claim();
     })(),
   ),
 );

@@ -3,6 +3,29 @@ import { supabase } from "@/integrations/supabase/client";
 import { isMfaChallengeRequired, clearMfaPassed } from "@/hooks/useMfa";
 import { withClockSkewRetry, isClockSkewError } from "@/lib/supabase-retry";
 import { getActiveTenantId, subscribeActiveTenantId } from "@/lib/active-tenant";
+import { clearDeviceStore } from "@/lib/offline-store";
+
+const SESSION_KEY = /^sb-.+-auth-token$/;
+
+// Without internet an expired sign-in can't be renewed, so it reads as "signed
+// out". Keep the person signed in on their own device until they are back
+// online; every saved change is still checked by the server.
+function storedOfflineUser() {
+  try {
+    if (typeof navigator === "undefined" || navigator.onLine !== false) return null;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && SESSION_KEY.test(key)) return JSON.parse(localStorage.getItem(key))?.user || null;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+function forgetStoredSession() {
+  try {
+    Object.keys(localStorage).filter((k) => SESSION_KEY.test(k)).forEach((k) => localStorage.removeItem(k));
+  } catch { /* ignore */ }
+}
 
 
 
@@ -56,14 +79,15 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        setUser(session?.user ?? null);
-        if (session?.user) {
+        const sessionUser = session?.user ?? (event === "SIGNED_OUT" ? null : storedOfflineUser());
+        setUser(sessionUser);
+        if (sessionUser) {
           setLoading(false);
           setDataLoaded(false);
           setDataError(null);
           // Small delay: a freshly minted token can be a second ahead of the
           // API clock, which PostgREST rejects as "JWT issued at future".
-          setTimeout(() => fetchUserData(session.user.id, session.user.email), 300);
+          setTimeout(() => fetchUserData(sessionUser.id, sessionUser.email), 300);
           setTimeout(() => { refreshMfaStatus(); }, 300);
         } else {
           setProfile(null);
@@ -88,12 +112,13 @@ export function AuthProvider({ children }) {
       "Session restore timed out"
     )
       .then(({ data: { session } }) => {
-        setUser(session?.user ?? null);
+        const sessionUser = session?.user ?? storedOfflineUser();
+        setUser(sessionUser);
         setLoading(false);
-        if (session?.user) {
+        if (sessionUser) {
           setDataLoaded(false);
           setDataError(null);
-          fetchUserData(session.user.id, session.user.email);
+          fetchUserData(sessionUser.id, sessionUser.email);
           refreshMfaStatus();
         } else {
           setDataLoaded(true);
@@ -103,6 +128,13 @@ export function AuthProvider({ children }) {
       })
       .catch((err) => {
         console.warn("Unable to restore auth session:", err?.message || err);
+        const offlineUser = storedOfflineUser();
+        if (offlineUser) {
+          setUser(offlineUser);
+          setLoading(false);
+          fetchUserData(offlineUser.id, offlineUser.email);
+          return;
+        }
         setUser(null);
         setProfile(null);
         setRoles([]);
@@ -243,7 +275,12 @@ export function AuthProvider({ children }) {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    // Without internet the sign-out can't reach the server: still forget the
+    // sign-in on this device so the next person can't open the account.
+    if (error) forgetStoredSession();
+    // Notes kept on this device for offline use must not outlive the sign-in.
+    await clearDeviceStore();
     clearMfaPassed();
     setUser(null);
     setProfile(null);

@@ -10,7 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookOpen, Church, CreditCard, KeyRound, Lock, LogOut, Loader2, Trophy } from "lucide-react";
+import { BookOpen, Church, CreditCard, Download, KeyRound, Lock, LogOut, Loader2, Trophy, WifiOff } from "lucide-react";
+import InstallNotesDialog from "@/components/personalnotes/InstallNotesDialog";
+import { useConfirm } from "@/components/shared/ConfirmProvider";
+import { useInstallPrompt } from "@/hooks/useInstallPrompt";
+import { useOnline } from "@/hooks/useOfflineNotes";
+import usePersonalNotesApp from "@/hooks/usePersonalNotesApp";
+import { deviceStore } from "@/lib/offline-store";
+import { accessSnapshot, offlineCanWrite, offlineKey, readQueue } from "@/lib/offline-notes";
 import ChangePasswordDialog from "@/components/personalnotes/ChangePasswordDialog";
 import PersonalTrivia from "@/components/personalnotes/PersonalTrivia";
 import SermonNotes from "@/pages/SermonNotes";
@@ -37,12 +44,20 @@ export default function PersonalNotes() {
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState("");
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const [savedAccess, setSavedAccess] = useState(null);
   const payment = params.get("payment");
+  const online = useOnline();
+  const install = useInstallPrompt();
+  const confirm = useConfirm();
+  usePersonalNotesApp({ offline: true });
 
   const { data: status, isLoading, isError, refetch } = useQuery({
     queryKey: ["personal-notes-status", user?.id],
     queryFn: () => billing("status"),
     enabled: !!user,
+    // Run even without internet, so the page can fall back to what it knew last.
+    networkMode: "always",
     // Just back from paying: keep checking until the payment shows up.
     refetchInterval: (a) => {
       const data = a?.state ? a.state.data : a;
@@ -67,7 +82,34 @@ export default function PersonalNotes() {
   const override = status?.override?.mode || null;
   const overrideUntil = status?.override?.expires_at || null;
   const planActive = status?.plan_active ?? active;
-  const canWrite = active || !!church || isSuperAdmin;
+  // Without internet the plan can't be checked, so use what was known last time
+  // (a trial or access that has since run out no longer allows editing).
+  const offlineMode = !online || (isError && !!savedAccess);
+  const canWrite = offlineMode ? offlineCanWrite(savedAccess) : active || !!church || isSuperAdmin;
+
+  useEffect(() => {
+    if (!user?.id) return;
+    if (online && status && !isError && !churchLoading) {
+      deviceStore
+        .set(offlineKey(user.id, "access"), accessSnapshot({ canWrite: active || !!church || isSuperAdmin, church: !!church, superAdmin: isSuperAdmin, status }))
+        .catch(() => {});
+    } else if (!online || isError) {
+      deviceStore.get(offlineKey(user.id, "access")).then((saved) => setSavedAccess(saved || null));
+    }
+  }, [user?.id, online, status, isError, churchLoading, active, church, isSuperAdmin]);
+
+  const handleSignOut = async () => {
+    const waiting = user?.id ? await readQueue(user.id) : [];
+    if (waiting.length > 0) {
+      const ok = await confirm({
+        title: "Sign out and lose unsaved changes?",
+        description: `${waiting.length} change${waiting.length === 1 ? " is" : "s are"} only on this device and not saved online yet. Signing out removes ${waiting.length === 1 ? "it" : "them"} for good. Connect to the internet first to keep ${waiting.length === 1 ? "it" : "them"}.`,
+        confirmLabel: "Sign out anyway",
+      });
+      if (!ok) return;
+    }
+    signOut();
+  };
   const plan = status?.plan;
   const sub = status?.subscription;
   const isCardlessTrial = sub?.status === "trialing" && !sub?.has_stripe_subscription;
@@ -100,13 +142,19 @@ export default function PersonalNotes() {
             <Button data-tour="pn-password" variant="ghost" size="sm" onClick={() => setPasswordOpen(true)} aria-label="Change password">
               <KeyRound className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Change password</span>
             </Button>
-            <Button variant="outline" size="sm" onClick={signOut}>
+            {!install.isInstalled && (
+              <Button variant="ghost" size="sm" onClick={() => setInstallOpen(true)} aria-label="Install app">
+                <Download className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Install app</span>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={handleSignOut}>
               <LogOut className="mr-1 h-4 w-4" /> Sign out
             </Button>
           </div>
         </div>
       </header>
       <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
+      <InstallNotesDialog open={installOpen} onOpenChange={setInstallOpen} install={install} />
 
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
         <ModuleTour tourId="personal-notes-v1" extraCtx={{ canWrite }} />
@@ -134,7 +182,16 @@ export default function PersonalNotes() {
         )}
 
         <section data-tour="pn-plan" className="rounded-lg border border-border bg-card p-4" aria-label="Your plan">
-          {isLoading || churchLoading ? (
+          {offlineMode ? (
+            <div>
+              <p className="flex items-center gap-2 font-semibold"><WifiOff className="h-4 w-4" /> You're offline</p>
+              <p className="text-sm text-muted-foreground">
+                {canWrite
+                  ? "Your plan will be checked again when you're connected."
+                  : "Your plan can't be checked without internet, so adding and editing notes is paused until you're connected. You can still read your notes."}
+              </p>
+            </div>
+          ) : isLoading || churchLoading ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Checking your plan...</p>
           ) : isError ? (
             <div className="flex flex-wrap items-center justify-between gap-3">

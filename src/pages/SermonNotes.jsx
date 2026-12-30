@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,7 +13,9 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Plus, Search, Trash2, Edit, FileText, ArrowUpDown, MoreVertical, Folder, Inbox, CheckSquare, X, FolderInput, Church, Printer, Maximize } from "lucide-react";
+import { Plus, Search, Trash2, Edit, FileText, ArrowUpDown, MoreVertical, Folder, Inbox, CheckSquare, X, FolderInput, Church, Printer, Maximize, WifiOff, CloudUpload, RefreshCw } from "lucide-react";
+import useOfflineNotes from "@/hooks/useOfflineNotes";
+import { applyChanges, isNetworkError, newId, noteFields, offlineKey, withDeviceCopy } from "@/lib/offline-notes";
 import { printSermonNote } from "@/lib/sermon-note-print";
 import { useTenant } from "@/contexts/TenantContext";
 
@@ -60,9 +62,14 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
 
   // Personal notes follow the person: every church they belong to shows the
   // same notes, each badged with the church it was written in.
-  const { data: notes = [], isLoading } = useQuery({
+  // Personal Sermon Notes also keeps a copy on the device, so the notes can be
+  // read (and changed) without internet.
+  const deviceCopy = (name, load) => (personal ? withDeviceCopy(offlineKey(user.id, name), load) : load());
+  const networkMode = personal ? "always" : "online";
+
+  const { data: savedNotes = [], isLoading, isError: notesUnavailable } = useQuery({
     queryKey: ["sermon_notes", user?.id],
-    queryFn: async () => {
+    queryFn: () => deviceCopy("notes", async () => {
       const { data, error } = await supabase
         .from("sermon_notes")
         .select("*")
@@ -70,13 +77,46 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
         .order("service_date", { ascending: false });
       if (error) throw error;
       return data;
-    },
+    }),
     enabled: !!user && (personal || !!tenantId),
+    networkMode,
   });
+
+  const { online, queue: waiting, syncing, stopped, syncNow, saveChange } = useOfflineNotes({
+    userId: user?.id,
+    enabled: personal && !!user,
+    onSynced: () => queryClient.invalidateQueries({ queryKey: ["sermon_notes"] }),
+  });
+  const offline = personal && !online;
+  const notes = useMemo(
+    () => (personal ? applyChanges(savedNotes, waiting, user?.id) : savedNotes),
+    [personal, savedNotes, waiting, user?.id],
+  );
+
+  // Back online: show the latest from the server.
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const back = online && !wasOnline.current;
+    wasOnline.current = online;
+    if (!personal || !back) return;
+    queryClient.invalidateQueries({ queryKey: ["sermon_notes"] });
+    queryClient.invalidateQueries({ queryKey: ["sermon_note_folders"] });
+  }, [personal, online, queryClient]);
+
+  /** Keeps a new or edited note on the device until it can be saved online. */
+  const saveOnDevice = async (note, fields) => {
+    const merged = { ...noteFields(note), ...fields };
+    await saveChange(
+      note
+        ? { type: "update", id: note.id, fields: merged, base_updated_at: note.updated_at }
+        : { type: "create", id: newId(), fields: merged, tenant_id: tenantId || null },
+    );
+    if (online) syncNow();
+  };
 
   const { data: folders = [] } = useQuery({
     queryKey: ["sermon_note_folders", user?.id],
-    queryFn: async () => {
+    queryFn: () => deviceCopy("folders", async () => {
       const { data, error } = await supabase
         .from("sermon_note_folders")
         .select("*")
@@ -84,21 +124,23 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
         .order("name", { ascending: true });
       if (error) throw error;
       return data;
-    },
+    }),
     enabled: !!user && (personal || !!tenantId),
+    networkMode,
   });
 
   const { data: memberships = [] } = useQuery({
     queryKey: ["sermon_notes_tenants", user?.id],
-    queryFn: async () => {
+    queryFn: () => deviceCopy("churches", async () => {
       const { data, error } = await supabase
         .from("tenant_memberships")
         .select("tenant_id, tenants(name)")
         .eq("user_id", user.id);
       if (error) throw error;
       return data || [];
-    },
+    }),
     enabled: !!user && (personal || !!tenantId),
+    networkMode,
   });
 
   const tenantNames = useMemo(() => {
@@ -174,6 +216,10 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
   const handleDelete = async () => {
     if (!deleteId) return;
     setDeleteId(null);
+    if (waiting.some((c) => c.id === deleteId)) {
+      toast.error("This note is still waiting to be saved online. Try again once it has been saved.");
+      return;
+    }
     if (!(await confirmDelete({ title: "Delete note", description: "This sermon note will be permanently deleted." }))) return;
     const { error } = await supabase.from("sermon_notes").delete().eq("id", deleteId).eq("user_id", user.id);
     if (error) {
@@ -204,6 +250,12 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
   };
 
   const handleMoveToFolder = async (noteId, folderId) => {
+    const target = notes.find((n) => n.id === noteId);
+    const keepMove = async () => {
+      await saveOnDevice(target, { folder_id: folderId });
+      toast.success("Moved on this device. It will be saved online when you're connected.");
+    };
+    if (personal && target && (offline || target._pending)) { await keepMove(); return; }
 
     const { error } = await supabase
       .from("sermon_notes")
@@ -211,7 +263,9 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
       .eq("id", noteId)
       .eq("user_id", user.id);
 
-    if (error) {
+    if (error && personal && target && isNetworkError(error)) {
+      await keepMove();
+    } else if (error) {
       toast.error("Failed to move note.");
     } else {
       toast.success(folderId ? "Note moved." : "Note unfiled.");
@@ -301,7 +355,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
               <X className="h-4 w-4 mr-1" /> Done
             </Button>
           ) : (
-            <Button variant="outline" size="sm" onClick={enterSelection} disabled={notes.length === 0}>
+            <Button variant="outline" size="sm" onClick={enterSelection} disabled={notes.length === 0 || offline}>
               <CheckSquare className="h-4 w-4 mr-1" /> Select
             </Button>
           )}
@@ -311,6 +365,33 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
         </div>
       </div>
 
+      {personal && (offline || waiting.length > 0) && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 p-3 text-sm">
+          <div className="flex min-w-0 items-start gap-2">
+            {offline ? <WifiOff className="mt-0.5 h-4 w-4 shrink-0" /> : <CloudUpload className="mt-0.5 h-4 w-4 shrink-0" />}
+            <div className="min-w-0">
+              <p className="font-medium">
+                {offline ? "You're offline" : syncing ? "Saving your offline changes..." : `${waiting.length} change${waiting.length === 1 ? "" : "s"} waiting to be saved online`}
+              </p>
+              <p className="text-muted-foreground">
+                {offline
+                  ? `You're working from the notes kept on this device${waiting.length ? `, with ${waiting.length} change${waiting.length === 1 ? "" : "s"} waiting` : ""}. New and edited notes are saved online automatically when you're connected again. Deleting notes and changing folders need internet.`
+                  : stopped === "blocked"
+                    ? "These changes are safe on this device, but your plan doesn't allow adding or editing notes right now. Renew or subscribe above, then try again."
+                    : stopped === "failed"
+                      ? "Something stopped these changes being saved. They are safe on this device - try again."
+                      : "They are safe on this device and will be saved as soon as the connection allows."}
+              </p>
+            </div>
+          </div>
+          {!offline && waiting.length > 0 && (
+            <Button size="sm" variant="outline" onClick={syncNow} disabled={syncing}>
+              <RefreshCw className={cn("mr-1 h-3.5 w-3.5", syncing && "animate-spin")} /> Try again
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-6">
         <SermonFolderSidebar
           folders={folders}
@@ -318,7 +399,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
           folderLabels={folderLabels}
           selectedFolder={selectedFolder}
           onSelectFolder={setSelectedFolder}
-          readOnly={readOnly}
+          readOnly={readOnly || offline}
         />
 
         <div className="flex-1 min-w-0 space-y-4">
@@ -402,6 +483,13 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
 
           {isLoading ? (
             <p className="text-muted-foreground">Loading...</p>
+          ) : notesUnavailable && notes.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <WifiOff className="h-12 w-12 mx-auto mb-3 opacity-40" />
+              <p>{personal
+                ? "Your notes aren't on this device yet. Connect to the internet once to bring them here; after that they open without it."
+                : "We couldn't load your notes. Check your connection and try again."}</p>
+            </div>
           ) : processed.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <FileText className="h-12 w-12 mx-auto mb-3 opacity-40" />
@@ -480,8 +568,8 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
                                   </DropdownMenuItem>
                                 ))}
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteId(n.id)}>
-                                  <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete note
+                                <DropdownMenuItem className="text-destructive" disabled={offline} onClick={() => setDeleteId(n.id)}>
+                                  <Trash2 className="h-3.5 w-3.5 mr-2" /> {offline ? "Delete (needs internet)" : "Delete note"}
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
@@ -496,6 +584,11 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
                           </Badge>
                         )}
                         {n.category && <Badge variant="secondary" className="text-xs">{n.category}</Badge>}
+                        {n._pending && (
+                          <Badge variant="outline" className="text-xs gap-1">
+                            <CloudUpload className="h-3 w-3" />Waiting to save online
+                          </Badge>
+                        )}
                         {!n.tenant_id && memberships.length > 0 && (
                           <Badge variant="outline" className="text-xs">Personal</Badge>
                         )}
@@ -528,6 +621,8 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
             : null
         }
         onSaved={refresh}
+        offlineSave={personal ? saveOnDevice : null}
+        offline={offline}
       />
 
       {viewNote && (

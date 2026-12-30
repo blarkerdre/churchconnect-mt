@@ -15,10 +15,11 @@ import { cn } from "@/lib/utils";
 import { Expand, Maximize2, Minimize2, Pencil, ChevronUp, Printer, RotateCcw, Shrink } from "lucide-react";
 import { printSermonNote } from "@/lib/sermon-note-print";
 import useSermonNoteDraft from "@/hooks/useSermonNoteDraft";
+import { isNetworkError } from "@/lib/offline-notes";
 import SermonNoteMetaFields, { NONE, NEW } from "@/components/sermons/SermonNoteMetaFields";
 
 
-export default function SermonNoteFormDialog({ open, onOpenChange, note, folders = [], folderLabels = {}, defaultFolderId = null, onSaved }) {
+export default function SermonNoteFormDialog({ open, onOpenChange, note, folders = [], folderLabels = {}, defaultFolderId = null, onSaved, offlineSave = null, offline = false }) {
   const { user } = useAuth();
   const { tenantId } = useTenantQuery();
   const { currentTenant } = useTenant();
@@ -154,6 +155,10 @@ export default function SermonNoteFormDialog({ open, onOpenChange, note, folders
   const handleCreateFolder = async () => {
     const name = newFolderName.trim();
     if (!name) return;
+    if (offline) {
+      toast.error("New folders need internet. You can save the note now and file it later.");
+      return;
+    }
     const { data, error } = await supabase
       .from("sermon_note_folders")
       .insert({ name, user_id: user.id, tenant_id: tenantId })
@@ -189,7 +194,23 @@ export default function SermonNoteFormDialog({ open, onOpenChange, note, folders
         tenant_id: tenantId,
       };
 
-      if (note) {
+      const fields = {
+        title: payload.title,
+        speaker: payload.speaker,
+        category: payload.category,
+        service_date: payload.service_date,
+        content: payload.content,
+        folder_id: payload.folder_id,
+      };
+      const keepOnDevice = async () => {
+        await offlineSave(note, fields);
+        toast.success("Saved on this device. It will be saved online when you're connected.");
+      };
+
+      // No internet, or the note itself is still waiting to be saved online.
+      if (offlineSave && (offline || note?._pending)) {
+        await keepOnDevice();
+      } else if (note) {
         const { error } = await supabase
           .from("sermon_notes")
           .update({
@@ -203,12 +224,14 @@ export default function SermonNoteFormDialog({ open, onOpenChange, note, folders
           .eq("id", note.id)
           .eq("user_id", user.id);
 
-        if (error) throw error;
-        toast.success("Note updated.");
+        if (error && offlineSave && isNetworkError(error)) await keepOnDevice();
+        else if (error) throw error;
+        else toast.success("Note updated.");
       } else {
         const { error } = await supabase.from("sermon_notes").insert(payload);
-        if (error) throw error;
-        toast.success("Note saved.");
+        if (error && offlineSave && isNetworkError(error)) await keepOnDevice();
+        else if (error) throw error;
+        else toast.success("Note saved.");
       }
       clearDraft();
       onSaved?.();

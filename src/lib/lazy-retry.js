@@ -24,6 +24,9 @@ export async function hardReload() {
   // Time-based guard: never clear on success, so a persistently failing chunk
   // reloads at most once per cooldown window.
   if (reloadRecently()) return false;
+  // Without internet a reload can't fetch anything, and wiping the saved copy
+  // of the app would stop it opening offline at all.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
   try {
     sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
   } catch {}
