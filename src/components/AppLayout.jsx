@@ -1,4 +1,6 @@
 import RenewalBanner from "@/components/billing/RenewalBanner";
+import ShareLinkDialog from "@/components/shared/ShareLinkDialog";
+import { churchRecommendation } from "@/lib/growth-share";
 import { useConfirm } from "@/components/shared/ConfirmProvider";
 import LowSmsBanner from "@/components/billing/LowSmsBanner";
 import LowCallBanner from "@/components/billing/LowCallBanner";
@@ -552,6 +554,10 @@ export default function Layout({ children }) {
         <main className="flex-1 p-3 lg:p-8 pb-20 lg:pb-8">
           {children}
         </main>
+        <footer className="flex min-h-16 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-border px-3 py-3 pb-24 text-xs text-muted-foreground lg:pb-3">
+          <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-4">Powered by ChurchConnect</Link>
+          {(isTenantAdmin || isTenantOwner || isSuperAdmin) && <ShareLinkDialog label="Recommend to another church" payload={churchRecommendation()} size="sm" variant="ghost" />}
+        </footer>
         {!sidebarOpen && <MobileBottomNav />}
       </div>
       <PlatformAlertOverlay />

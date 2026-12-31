@@ -2,6 +2,9 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import TrustpilotReviews from "@/components/reviews/TrustpilotReviews";
 import TrustpilotBadge from "@/components/reviews/TrustpilotBadge";
+import LandingGrowthSections, { LandingFAQ } from "@/components/LandingGrowthSections";
+import ShareLinkDialog from "@/components/shared/ShareLinkDialog";
+import { churchRecommendation } from "@/lib/growth-share";
 import {
   Users, CalendarCheck, Calendar, UserCheck, Heart, MessageSquare,
   BarChart3, Bus, GraduationCap, ArrowRight, Home, BookOpen, Baby,
@@ -41,6 +44,7 @@ export default function LandingPage() {
           <div className="hidden items-center gap-6 lg:flex">
             <a href="#features" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Features</a>
             <a href="#how-it-works" className="text-sm text-muted-foreground transition-colors hover:text-foreground">How it works</a>
+            <a href="#faq" className="text-sm text-muted-foreground transition-colors hover:text-foreground">FAQ</a>
             <Link to="/notes" className="text-sm text-muted-foreground transition-colors hover:text-foreground">Personal Sermon Notes</Link>
           </div>
           <div className="flex items-center gap-2">
@@ -71,10 +75,12 @@ export default function LandingPage() {
               </Button>
               <Button size="lg" variant="secondary" className="h-12 text-base" asChild><Link to="/auth">Sign In</Link></Button>
             </div>
-            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-sidebar-foreground/75">Not part of a church? Choose Personal Sermon Notes for a dedicated personal subscription.</p>
-            <div className="mt-6 flex justify-center"><TrustpilotBadge tone="light" className="max-w-full flex-wrap justify-center" /></div>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-sidebar-foreground/75">Not part of a church? Keep personal sermon notes, write offline and enjoy daily Bible Trivia with your own plan.</p>
+            <div className="mt-6 flex min-h-12 justify-center"><TrustpilotBadge tone="light" className="max-w-full flex-wrap justify-center" /></div>
           </div>
         </section>
+
+        <LandingGrowthSections />
 
         <section id="features" aria-labelledby="features-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-2xl text-center">
@@ -109,6 +115,8 @@ export default function LandingPage() {
 
         <TrustpilotReviews />
 
+        <LandingFAQ />
+
         <section aria-labelledby="start-title" className="px-4 py-12 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-7xl rounded-2xl bg-sidebar px-5 py-10 text-center text-sidebar-foreground sm:px-12 sm:py-14">
             <h2 id="start-title" className="font-display text-3xl font-bold sm:text-4xl">Make more room for what matters.</h2>
@@ -117,6 +125,10 @@ export default function LandingPage() {
               <Button size="lg" className="h-12 w-full bg-accent text-accent-foreground hover:bg-accent/90 sm:w-auto" asChild><Link to="/onboard">Get Started Free <ArrowRight aria-hidden="true" /></Link></Button>
               <Link to="/notes" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4 hover:text-sidebar-primary">Explore Personal Sermon Notes <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
             </div>
+          </div>
+          <div className="mx-auto mt-6 flex max-w-7xl flex-col items-center justify-center gap-3 text-center sm:flex-row">
+            <p className="text-sm text-muted-foreground">Know a church that could use a helping hand?</p>
+            <ShareLinkDialog label="Recommend ChurchConnect" payload={churchRecommendation()} />
           </div>
         </section>
       </main>

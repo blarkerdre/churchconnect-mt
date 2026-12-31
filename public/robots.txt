@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /t/
+Disallow: /my-notes
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /accept-invite
+Disallow: /unsubscribe
+Disallow: /presentation
+
+Sitemap: https://churchmanagementsuite.org/sitemap.xml

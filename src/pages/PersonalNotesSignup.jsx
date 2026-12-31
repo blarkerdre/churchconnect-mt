@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BookOpen, CheckCircle2, FolderOpen, Printer, Church, Eye, EyeOff } from "lucide-react";
+import { BookOpen, CheckCircle2, FolderOpen, Printer, Church, Eye, EyeOff, WifiOff, Download, Trophy } from "lucide-react";
 import { formatPlanPrice } from "@/lib/personal-notes";
 import usePersonalNotesApp from "@/hooks/usePersonalNotesApp";
 
@@ -16,6 +16,9 @@ const POINTS = [
   { icon: BookOpen, text: "Write and format notes for every sermon you hear" },
   { icon: FolderOpen, text: "Keep them organised in your own folders" },
   { icon: Printer, text: "Print or save any note as a PDF" },
+  { icon: WifiOff, text: "Read and write offline after your first connected visit" },
+  { icon: Download, text: "Install My Sermon Notes on your home screen" },
+  { icon: Trophy, text: "Enjoy daily Bible Trivia and unlimited practice" },
   { icon: Church, text: "Join a church later and your notes come with you" },
 ];
 

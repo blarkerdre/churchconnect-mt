@@ -1,3 +1,12 @@
+# Audience growth
+- [x] Home page labelled sample previews, personal benefits, saved plan display and FAQ; dedicated personal sign-up retained.
+- [x] Public sitemap, robots guide and static app-level structured metadata validated; excludes tenant/private pages.
+- [x] Reviewed quiz sharing and church recommendations without private data; explicit share/copy action, cancellation and manual fallback.
+- [x] All 281 tests passed; desktop/384px phone previews, different sample plan pricing, FAQ, sign-up navigation, sample quiz share and admin recommendation checked. No real records or messages changed.
+
+Search indexing, real audience gains and physical-device native sharing are not verified. An existing Badge-inside-paragraph warning appeared on Personal Notes and remains outside this growth change.
+- [ ] Direct demo booking link - awaiting the owner's exact DomiFort address.
+
 # Dashboard layout stability (CLS)
 - [x] Confirm worst page `/t/wci-cardiff`: real-visitor CLS p75 0.3251 from 53 readings.
 - [x] Keep the initial dashboard layout hidden behind a stable loading display until church identity and its initial dashboard requests settle; retain content during later refreshes.

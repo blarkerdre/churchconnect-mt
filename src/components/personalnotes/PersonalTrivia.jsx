@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { BookOpen, CheckCircle2, Flame, History, Lock, Sparkles, Trophy } from "lucide-react";
 import PersonalQuizDialog from "./PersonalQuizDialog";
 import { effectiveStreak, utcDateKey } from "@/lib/personal-trivia";
+import ShareLinkDialog from "@/components/shared/ShareLinkDialog";
+import { triviaShare } from "@/lib/growth-share";
 
 export default function PersonalTrivia({ readOnly = false }) {
   const { user } = useAuth();
@@ -108,6 +110,7 @@ export default function PersonalTrivia({ readOnly = false }) {
                 </Badge>
                 <Badge variant="outline">{todayAttempt.correct_count}/{todayAttempt.total_count} correct</Badge>
                 <Badge variant="outline">{todayAttempt.score} pts</Badge>
+                <ShareLinkDialog label="Share today's result" size="sm" payload={triviaShare(todayAttempt, activeStreak)} />
               </div>
             ) : readOnly ? (
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
