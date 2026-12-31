@@ -5,7 +5,7 @@
 - [x] All 281 tests passed; desktop/384px phone previews, different sample plan pricing, FAQ, sign-up navigation, sample quiz share and admin recommendation checked. No real records or messages changed.
 
 Search indexing, real audience gains and physical-device native sharing are not verified. An existing Badge-inside-paragraph warning appeared on Personal Notes and remains outside this growth change.
-- [ ] Direct demo booking link - awaiting the owner's exact DomiFort address.
+- [x] Direct demo booking link confirmed: https://domifortsolutions.com/book; added at the top of the home page, Contact & Support and getting-started FAQ.
 
 # Dashboard layout stability (CLS)
 - [x] Confirm worst page `/t/wci-cardiff`: real-visitor CLS p75 0.3251 from 53 readings.

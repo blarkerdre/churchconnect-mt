@@ -75,6 +75,7 @@ export default function LandingPage() {
               </Button>
               <Button size="lg" variant="secondary" className="h-12 text-base" asChild><Link to="/auth">Sign In</Link></Button>
             </div>
+            <a href="https://domifortsolutions.com/book" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sidebar-foreground underline underline-offset-4">Book a demo <ArrowRight aria-hidden="true" className="h-4 w-4" /><span className="sr-only"> (opens in a new tab)</span></a>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-sidebar-foreground/75">Not part of a church? Keep personal sermon notes, write offline and enjoy daily Bible Trivia with your own plan.</p>
             <div className="mt-6 flex min-h-12 justify-center"><TrustpilotBadge tone="light" className="max-w-full flex-wrap justify-center" /></div>
           </div>
@@ -140,6 +141,7 @@ export default function LandingPage() {
           <div className="mt-3 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-6">
             <a href="mailto:info@domifortsolutions.com" className="inline-flex min-h-11 max-w-full items-center break-all text-sm font-medium text-primary underline underline-offset-4 hover:text-foreground">info@domifortsolutions.com</a>
             <a href="https://www.domifortsolutions.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 max-w-full items-center break-all text-sm font-medium text-primary underline underline-offset-4 hover:text-foreground">www.domifortsolutions.com<span className="sr-only"> (opens in a new tab)</span></a>
+            <Button variant="outline" asChild><a href="https://domifortsolutions.com/book" target="_blank" rel="noopener noreferrer">Book a demo <ArrowRight aria-hidden="true" className="h-4 w-4" /><span className="sr-only"> (opens in a new tab)</span></a></Button>
           </div>
         </section>
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 lg:flex-row">
