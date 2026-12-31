@@ -9923,6 +9923,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      my_pricing_plan_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       my_referred_member_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]

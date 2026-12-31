@@ -1560,7 +1560,7 @@ function CourseRegistrationsView({ course }) {
                             <TableCell className="text-sm text-muted-foreground">{new Date(r.registered_at).toLocaleDateString()}</TableCell>
                             <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-1">
-                                {canManageNumbers && !isApproved && (
+                                {canManageNumbers && !isApproved && r.status !== "rejected" && (
                                   <Button size="sm" variant="outline" className="h-7 gap-1 text-xs"
                                     onClick={() => approveMutation.mutate(r.id)}
                                     disabled={approveMutation.isPending}
