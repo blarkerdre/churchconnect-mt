@@ -9873,8 +9873,32 @@ export type Database = {
         Returns: boolean
       }
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_admin_tenant_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       my_attempted_subject: { Args: { _subject_id: string }; Returns: boolean }
+      my_children_church_tenant_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       my_course: { Args: { _course_id: string }; Returns: boolean }
+      my_followup_team_tenant_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      my_is_admin_everywhere: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      my_led_wsf_centre_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      my_referred_member_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       my_removed_scoreboard_nickname: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -9882,6 +9906,11 @@ export type Database = {
       my_scoreboard_nickname: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      my_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_tenant_ids_with_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: string[]
       }
       my_wsf_centre: { Args: { _centre_id: string }; Returns: boolean }
       next_invoice_number: {
@@ -10269,6 +10298,10 @@ export type Database = {
           _tenant_id: string
         }
         Returns: Json
+      }
+      suspended_tenant_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       task_is_in_user_unit: {
         Args: { _task_id: string; _tenant_id: string; _user_id: string }

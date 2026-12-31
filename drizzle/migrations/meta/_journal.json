@@ -771,6 +771,13 @@
       "when": 1798741129042,
       "tag": "0109_close_removed_nicknames_table",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1798742755253,
+      "tag": "0110_members_fast_access_rules",
+      "breakpoints": true
     }
   ]
 }

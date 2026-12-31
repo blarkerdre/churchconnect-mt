@@ -152,3 +152,9 @@ Checked the church-page guides using in-app navigation as the platform admin, My
 - [x] Test recipient rules, verify the saved database trigger and deploy the notice sender.
 
 Checked: all 232 automated tests pass, including assigned/unassigned/reassignment cases. Live email/SMS delivery and a real task save were not exercised; no real notices were sent.
+
+# Faster member loading
+- [x] Member viewing rules work out the signed-in person's churches and roles once per request; three lookup indexes added.
+- [ ] Offered, not started: the same treatment for the follow-up viewing rules, which are now the slowest part of a member read.
+
+Checked: what each of 219 people can see is identical before and after (compared in a rolled-back trial, then again live). Full member read about 1.3 s to 0.08 s per person; WCI Cardiff admin Active count about 0.9 s to 0.19 s. Not timed through the dashboard page itself.
