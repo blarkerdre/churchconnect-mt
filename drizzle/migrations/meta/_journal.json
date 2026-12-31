@@ -750,6 +750,13 @@
       "when": 1798735448264,
       "tag": "0106_invitation_sender_recheck_on_confirm",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1798738654115,
+      "tag": "0107_personal_reading_plan_and_scoreboard",
+      "breakpoints": true
     }
   ]
 }

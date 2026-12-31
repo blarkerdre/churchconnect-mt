@@ -1,3 +1,11 @@
+# Bible reading plan, badges and scoreboard (My Sermon Notes)
+- [x] Reading Plan tab: four plans, KJV passage reader, tick/untick, reading streak and progress.
+- [x] Badges at 7/30/100 days for reading and Bible Trivia, with milestone-only sharing.
+- [x] Opt-in nickname scoreboard (week and all time), visible only to people on it; leave anytime.
+- [x] Rules checked with a rolled-back trial on two personal accounts; 289 tests pass; desktop and 384px phone checked with stand-in data, nothing saved.
+
+Not built: free-month referral reward (discussed), admin removal of an unsuitable nickname, offline ticking. Publishing is the owner's action.
+
 # Audience growth
 - [x] Home page labelled sample previews, personal benefits, saved plan display and FAQ; dedicated personal sign-up retained.
 - [x] Public sitemap, robots guide and static app-level structured metadata validated; excludes tenant/private pages.

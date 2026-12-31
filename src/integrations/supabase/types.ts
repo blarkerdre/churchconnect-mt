@@ -4791,6 +4791,99 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_reading_choices: {
+        Row: {
+          chosen_at: string
+          plan_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chosen_at?: string
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          chosen_at?: string
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_reading_choices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      personal_reading_days: {
+        Row: {
+          completed_on: string
+          created_at: string
+          day_number: number
+          plan_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_on: string
+          created_at?: string
+          day_number: number
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          completed_on?: string
+          created_at?: string
+          day_number?: number
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_reading_days_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      personal_scoreboard_names: {
+        Row: {
+          created_at: string
+          nickname: string
+          nickname_key: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          nickname: string
+          nickname_key: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          nickname?: string
+          nickname_key?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_scoreboard_names_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       personal_trivia_attempts: {
         Row: {
           correct_count: number
@@ -9094,6 +9187,10 @@ export type Database = {
         Args: { _tenant_id: string; _term: string }
         Returns: Json
       }
+      choose_personal_reading_plan: {
+        Args: { _plan: string }
+        Returns: undefined
+      }
       claim_member: { Args: { _token: string }; Returns: Json }
       clone_exam_subjects_to_session: {
         Args: {
@@ -9617,9 +9714,14 @@ export type Database = {
         Args: { _tenant_id: string; _unit: string; _user_id: string }
         Returns: boolean
       }
+      join_personal_scoreboard: { Args: { _nickname: string }; Returns: string }
       jsonb_diff: {
         Args: { _ignore?: string[]; _new: Json; _old: Json }
         Returns: Json
+      }
+      leave_personal_scoreboard: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       life_event_can_submit_for: {
         Args: { _member_id: string; _tenant_id: string }
@@ -9723,6 +9825,10 @@ export type Database = {
         Args: { _appointment_id: string; _reason?: string; _status: string }
         Returns: undefined
       }
+      mark_personal_reading_day: {
+        Args: { _day: number; _plan: string }
+        Returns: undefined
+      }
       member_eligible_for_session: {
         Args: { _member_id: string; _session_id: string }
         Returns: boolean
@@ -9730,6 +9836,10 @@ export type Database = {
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_attempted_subject: { Args: { _subject_id: string }; Returns: boolean }
       my_course: { Args: { _course_id: string }; Returns: boolean }
+      my_scoreboard_nickname: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       my_wsf_centre: { Args: { _centre_id: string }; Returns: boolean }
       next_invoice_number: {
         Args: { _doc_type: string; _tenant_id: string }
@@ -9827,6 +9937,20 @@ export type Database = {
       person_in_tenant: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
+      }
+      personal_reading_plan_length: { Args: { _plan: string }; Returns: number }
+      personal_reading_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      personal_scoreboard: {
+        Args: { _period?: string }
+        Returns: {
+          is_me: boolean
+          nickname: string
+          place: number
+          points: number
+        }[]
       }
       preteen_checkin: {
         Args: { _pin?: string; _preteen_id: string; _qr_token: string }
@@ -10135,6 +10259,10 @@ export type Database = {
         Returns: {
           day: string
         }[]
+      }
+      unmark_personal_reading_day: {
+        Args: { _day: number; _plan: string }
+        Returns: undefined
       }
       update_own_member_profile:
         | {

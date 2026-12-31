@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookOpen, Church, CreditCard, Download, KeyRound, Lock, LogOut, Loader2, Trophy, WifiOff } from "lucide-react";
+import { Award, BookOpen, BookOpenCheck, Church, CreditCard, Download, KeyRound, Lock, LogOut, Loader2, Trophy, WifiOff } from "lucide-react";
 import InstallNotesDialog from "@/components/personalnotes/InstallNotesDialog";
 import { useConfirm } from "@/components/shared/ConfirmProvider";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
@@ -20,6 +20,8 @@ import { deviceStore } from "@/lib/offline-store";
 import { accessSnapshot, offlineCanWrite, offlineKey, readQueue } from "@/lib/offline-notes";
 import ChangePasswordDialog from "@/components/personalnotes/ChangePasswordDialog";
 import PersonalTrivia from "@/components/personalnotes/PersonalTrivia";
+import PersonalReading from "@/components/personalnotes/PersonalReading";
+import PersonalAwards from "@/components/personalnotes/PersonalAwards";
 import SermonNotes from "@/pages/SermonNotes";
 import { TourProvider } from "@/components/tour/TourProvider";
 import ModuleTour from "@/components/tour/ModuleTour";
@@ -38,6 +40,13 @@ async function billing(action) {
   return data;
 }
 
+const TABS = [
+  { value: "notes", label: "Sermon Notes", short: "Notes", icon: BookOpen },
+  { value: "trivia", label: "Bible Trivia", short: "Trivia", icon: Trophy },
+  { value: "reading", label: "Reading Plan", short: "Reading", icon: BookOpenCheck },
+  { value: "awards", label: "Badges & Scoreboard", short: "Awards", icon: Award },
+];
+
 export default function PersonalNotes() {
   const { user, roles, signOut } = useAuth();
   const { tenantMemberships, loading: churchLoading } = useTenant();
@@ -47,6 +56,13 @@ export default function PersonalNotes() {
   const [installOpen, setInstallOpen] = useState(false);
   const [savedAccess, setSavedAccess] = useState(null);
   const payment = params.get("payment");
+  const tab = TABS.some((t) => t.value === params.get("tab")) ? params.get("tab") : "notes";
+  const changeTab = (value) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === "notes") next.delete("tab"); else next.set("tab", value);
+      return next;
+    }, { replace: true });
   const online = useOnline();
   const install = useInstallPrompt();
   const confirm = useConfirm();
@@ -295,20 +311,27 @@ export default function PersonalNotes() {
           )}
         </section>
 
-        <Tabs defaultValue="notes" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-grid">
-            <TabsTrigger value="notes" className="flex items-center gap-1.5">
-              <BookOpen className="h-4 w-4" /> Sermon Notes
-            </TabsTrigger>
-            <TabsTrigger value="trivia" className="flex items-center gap-1.5">
-              <Trophy className="h-4 w-4" /> Bible Trivia
-            </TabsTrigger>
+        <Tabs value={tab} onValueChange={changeTab} className="space-y-4">
+          <TabsList className="grid h-auto w-full grid-cols-4 sm:inline-grid sm:w-auto">
+            {TABS.map(({ value, label, short, icon: Icon }) => (
+              <TabsTrigger key={value} value={value} aria-label={label} className="flex flex-col items-center gap-0.5 px-1 py-1.5 text-xs sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{label}</span>
+              </TabsTrigger>
+            ))}
           </TabsList>
           <TabsContent value="notes" className="mt-0">
             <SermonNotes personal readOnly={!canWrite} />
           </TabsContent>
           <TabsContent value="trivia" className="mt-0">
             <PersonalTrivia readOnly={!canWrite} />
+          </TabsContent>
+          <TabsContent value="reading" className="mt-0">
+            <PersonalReading readOnly={!canWrite} />
+          </TabsContent>
+          <TabsContent value="awards" className="mt-0">
+            <PersonalAwards readOnly={!canWrite} />
           </TabsContent>
         </Tabs>
       </main>
