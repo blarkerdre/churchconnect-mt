@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { TASK_MEMBERS_MAX, taskText } from "./rules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,22 +38,25 @@ Deno.serve(async (req) => {
     if (userErr || !user) return json({ error: "Invalid session" }, 401);
 
     const body = await req.json().catch(() => ({}));
-    const {
-      tenant_id,
-      unit_name,
-      title,
-      description,
-      due_date,
-      priority,
-      member_ids,
-    } = body || {};
+    const { tenant_id, due_date, priority, member_ids } = body || {};
 
-    if (!tenant_id) return json({ error: "tenant_id is required" }, 400);
-    if (!unit_name || typeof unit_name !== "string") return json({ error: "unit_name is required" }, 400);
-    if (!title || typeof title !== "string" || !title.trim()) return json({ error: "title is required" }, 400);
+    if (!tenant_id || typeof tenant_id !== "string") return json({ error: "tenant_id is required" }, 400);
+    if (typeof body?.unit_name !== "string" || !body.unit_name.trim()) return json({ error: "unit_name is required" }, 400);
+    if (typeof body?.title !== "string" || !body.title.trim()) return json({ error: "title is required" }, 400);
+    if (body?.description != null && typeof body.description !== "string") return json({ error: "description must be text" }, 400);
     if (!Array.isArray(member_ids) || member_ids.length === 0) {
       return json({ error: "Select at least one member" }, 400);
     }
+    if (member_ids.length > TASK_MEMBERS_MAX) {
+      return json({ error: `A task can be assigned to up to ${TASK_MEMBERS_MAX} people at a time.` }, 400);
+    }
+    if (due_date != null && !(typeof due_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(due_date))) {
+      return json({ error: "due_date must be a date" }, 400);
+    }
+    if (priority != null && !["Low", "Medium", "High", "Urgent"].includes(priority)) {
+      return json({ error: "priority is not valid" }, 400);
+    }
+    const unit_name: string = body.unit_name;
 
     // Permission: super_admin, tenant admin/owner, or unit leader
     const [{ data: isSuper }, { data: isAdminFlag }, { data: leadsUnit }] = await Promise.all([
@@ -67,12 +71,17 @@ Deno.serve(async (req) => {
 
     console.log("[create-unit-task] permission OK", { user: user.id, tenant_id, unit_name });
 
+    // The task text is emailed and pushed to the assigned people, so it is
+    // bounded and checked like any other message sent from a church login.
+    const text = taskText({ title: body.title, description: body.description, unit_name }, !!(isSuper || isAdminFlag));
+    if (text.problem) return json({ error: text.problem }, 400);
+
     // Resolve members within tenant only
     const { data: members, error: mErr } = await admin
       .from("members")
       .select("id, user_id, tenant_id, church_unit")
       .eq("tenant_id", tenant_id)
-      .in("id", member_ids.filter((x: unknown) => typeof x === "string").slice(0, 500));
+      .in("id", member_ids.filter((x: unknown) => typeof x === "string").slice(0, TASK_MEMBERS_MAX));
     if (mErr) {
       console.error("[create-unit-task] member lookup failed", mErr);
       return json({ error: "Failed to resolve members" }, 500);
@@ -94,9 +103,9 @@ Deno.serve(async (req) => {
       .from("unit_tasks")
       .insert({
         tenant_id,
-        unit_name,
-        title: title.trim(),
-        description: (description || "").trim() || null,
+        unit_name: text.unit_name,
+        title: text.title,
+        description: text.description,
         due_date: due_date || null,
         priority: priority || "Medium",
         status: "Open",

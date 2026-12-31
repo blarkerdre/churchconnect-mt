@@ -8,12 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, XCircle, Loader2, Trophy, Flame, RotateCcw } from "lucide-react";
-import {
-  generateDailyPersonalQuiz,
-  generatePracticeQuiz,
-  gradePersonalQuiz,
-  utcDateKey,
-} from "@/lib/personal-trivia";
+import { generatePracticeQuiz, gradePersonalQuiz, serverQuizResult } from "@/lib/personal-trivia";
+
+function quizProblem(err) {
+  const msg = String(err?.message || err);
+  if (msg.includes("ALREADY_PLAYED")) return "You have already completed today's daily quiz.";
+  if (msg.includes("PLAN_REQUIRED")) return "An active personal plan or free trial is needed for today's quiz.";
+  if (msg.includes("QUIZ_EXPIRED")) return "A new day has started. Please open today's quiz again.";
+  return null;
+}
 
 export default function PersonalQuizDialog({ open, mode, onOpenChange }) {
   const queryClient = useQueryClient();
@@ -24,6 +27,7 @@ export default function PersonalQuizDialog({ open, mode, onOpenChange }) {
   const [startedAt, setStartedAt] = useState(Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const [quizDate, setQuizDate] = useState(null);
 
   const loadRound = async (roundMode) => {
     setLoading(true);
@@ -32,12 +36,20 @@ export default function PersonalQuizDialog({ open, mode, onOpenChange }) {
     setResult(null);
     setStartedAt(Date.now());
     try {
-      const list = roundMode === "daily"
-        ? await generateDailyPersonalQuiz(utcDateKey())
-        : await generatePracticeQuiz();
+      let list;
+      if (roundMode === "daily") {
+        // Today's questions come from the server, which keeps the answers
+        // until the quiz is handed in and then marks it.
+        const { data, error } = await supabase.rpc("start_personal_trivia");
+        if (error) throw error;
+        setQuizDate(data?.quiz_date || null);
+        list = Array.isArray(data?.questions) ? data.questions : [];
+      } else {
+        list = await generatePracticeQuiz();
+      }
       setQuestions(list);
-    } catch {
-      toast.error("Could not load quiz questions. Please try again.");
+    } catch (err) {
+      toast.error(quizProblem(err) || "Could not load quiz questions. Please try again.");
       onOpenChange(false);
     } finally {
       setLoading(false);
@@ -53,34 +65,24 @@ export default function PersonalQuizDialog({ open, mode, onOpenChange }) {
   const answeredCount = Object.keys(answers).length;
 
   const submit = async () => {
-    const graded = gradePersonalQuiz(questions, answers);
     if (mode !== "daily") {
-      setResult({ ...graded, saved: false });
+      setResult({ ...gradePersonalQuiz(questions, answers), saved: false });
       return;
     }
     setSubmitting(true);
     try {
       const duration = Math.round((Date.now() - startedAt) / 1000);
-      const { data, error } = await supabase.rpc("record_personal_trivia_attempt", {
-        _correct_count: graded.correctCount,
-        _total_count: graded.totalCount,
+      const { data, error } = await supabase.rpc("submit_personal_trivia", {
+        _quiz_date: quizDate,
+        _answers: questions.map((_, idx) => answers[idx] ?? null),
         _duration_seconds: duration,
       });
       if (error) throw error;
-      setResult({
-        ...graded,
-        score: data?.score ?? graded.score,
-        perfectBonus: data?.perfect_bonus ?? graded.perfectBonus,
-        currentStreak: data?.current_streak ?? 1,
-        saved: true,
-      });
+      setResult(serverQuizResult(data));
       queryClient.invalidateQueries({ queryKey: ["personal-trivia-streak"] });
       queryClient.invalidateQueries({ queryKey: ["personal-trivia-attempts"] });
     } catch (err) {
-      const msg = String(err?.message || err);
-      if (msg.includes("ALREADY_PLAYED")) toast.error("You have already completed today's daily quiz.");
-      else if (msg.includes("PLAN_REQUIRED")) toast.error("An active personal plan or free trial is needed to submit today's quiz.");
-      else toast.error("Could not save your quiz score. Please try again.");
+      toast.error(quizProblem(err) || "Could not save your quiz score. Please try again.");
     } finally {
       setSubmitting(false);
     }

@@ -4943,6 +4943,34 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_trivia_bank: {
+        Row: {
+          correct_index: number
+          explanation: string | null
+          id: number
+          options: NonNullable<Json>
+          prompt: string
+          reference: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          correct_index: number
+          explanation?: string | null
+          id: number
+          options: NonNullable<Json>
+          prompt: string
+          reference?: string | null
+        }
+        Update: {
+          correct_index?: number
+          explanation?: string | null
+          id?: number
+          options?: NonNullable<Json>
+          prompt?: string
+          reference?: string | null
+        }
+        Relationships: []
+      }
       personal_trivia_streaks: {
         Row: {
           current_streak: number
@@ -10062,28 +10090,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      record_personal_trivia_attempt: {
+      register_walkin_family: {
         Args: {
-          _correct_count: number
-          _duration_seconds?: number
-          _total_count: number
+          _children: Json
+          _consent?: Json
+          _parent: Json
+          _tenant_id: string
         }
         Returns: Json
       }
-      register_walkin_family:
-        | {
-            Args: { _children: Json; _parent: Json; _tenant_id: string }
-            Returns: Json
-          }
-        | {
-            Args: {
-              _children: Json
-              _consent?: Json
-              _parent: Json
-              _tenant_id: string
-            }
-            Returns: Json
-          }
       release_child: {
         Args: {
           _adult_member_id?: string
@@ -10266,6 +10281,7 @@ export type Database = {
         Args: { _channel: string; _since: string; _tenant_id: string }
         Returns: number
       }
+      start_personal_trivia: { Args: Record<PropertyKey, never>; Returns: Json }
       start_trivia_attempt: {
         Args: {
           _child_id?: string
@@ -10287,6 +10303,10 @@ export type Database = {
           _tenant_id: string
         }
         Returns: string
+      }
+      submit_personal_trivia: {
+        Args: { _answers: Json; _duration_seconds?: number; _quiz_date: string }
+        Returns: Json
       }
       submit_trivia_attempt: {
         Args: {

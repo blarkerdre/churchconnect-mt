@@ -2,6 +2,7 @@
 // Used by the Stripe webhook, the post-checkout check and the daily catch-up sync,
 // so each route behaves the same and a payment is only ever recorded once.
 import type Stripe from "npm:stripe@18.5.0";
+import { tenantPageUrl } from "./tenant-link.ts";
 import { sendLoggedTemplateEmail } from "./managed-email.ts";
 import { refundedFraction } from "./topup-refund.ts";
 export { refundedFraction };
@@ -67,7 +68,7 @@ export async function recordPaidInvoice(db: any, stripe: Stripe, inv: any): Prom
     const { data: t } = await db.from("tenants").select("name, slug").eq("id", tenantId).single();
     const { data: s } = await db.from("tenant_subscriptions").select("billing_cycle, next_due_date").eq("tenant_id", tenantId).eq("is_active", true).maybeSingle();
     const { data: rows } = await db.from("tenant_memberships").select("user_id, profiles!inner(email)").eq("tenant_id", tenantId).in("role", ["owner", "admin"]);
-    const settingsUrl = t?.slug ? `https://app.churchmanagementsuite.org/t/${t.slug}/settings` : "https://app.churchmanagementsuite.org/settings";
+    const settingsUrl = tenantPageUrl(t?.slug, "settings");
     for (const r of rows || []) {
       const email = (r as any).profiles?.email;
       if (!email) continue;

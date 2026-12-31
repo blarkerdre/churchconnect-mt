@@ -25,11 +25,6 @@ export function seededRng(seedStr) {
   };
 }
 
-export async function generateDailyPersonalQuiz(dateKey = utcDateKey()) {
-  const rng = seededRng(`personal-trivia:${dateKey}`);
-  return generateTriviaQuestions(DAILY_QUIZ_COUNT, rng);
-}
-
 export async function generatePracticeQuiz(count = DAILY_QUIZ_COUNT) {
   return generateTriviaQuestions(count, Math.random);
 }
@@ -54,6 +49,27 @@ export function gradePersonalQuiz(questions, answers) {
   const perfectBonus = totalCount > 0 && correctCount === totalCount ? PERFECT_BONUS : 0;
   const score = correctCount * POINTS_PER_CORRECT + perfectBonus;
   return { correctCount, totalCount, score, perfectBonus, results };
+}
+
+/** Turns the server's marking of today's quiz into what the result screen shows. */
+export function serverQuizResult(data) {
+  const results = (Array.isArray(data?.results) ? data.results : []).map((r, idx) => ({
+    index: r.index ?? idx,
+    selectedIndex: r.selected_index ?? null,
+    correctIndex: r.correct_index,
+    isCorrect: !!r.is_correct,
+    reference: r.reference,
+    explanation: r.explanation,
+  }));
+  return {
+    correctCount: data?.correct_count ?? 0,
+    totalCount: data?.total_count ?? results.length,
+    score: data?.score ?? 0,
+    perfectBonus: data?.perfect_bonus ?? 0,
+    currentStreak: data?.current_streak ?? 1,
+    results,
+    saved: true,
+  };
 }
 
 export function effectiveStreak(streak, todayKey = utcDateKey()) {

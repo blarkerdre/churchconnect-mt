@@ -1,0 +1,1 @@
+- Offline use (My Sermon Notes) is honoured only for the account the server last accepted on the device: `claimDevice` records the owner beside the copies, `offlineUserFrom` (`src/lib/offline-signin.js`) and `withDeviceCopy` refuse anyone else, and every `SIGNED_OUT` clears the device store. Why: a sign-in saved in the browser can't be verified without internet.

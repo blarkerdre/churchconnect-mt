@@ -8,9 +8,9 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
 import { cleanMessageText, messageContentProblem, tenantSuspended } from "../_shared/sender-guard.ts";
 import { sendRawManagedEmail } from "../_shared/managed-email.ts";
+import { escHtml, tenantPageUrl } from "../_shared/tenant-link.ts";
 import { notificationSentRecently, emailSentRecently, smsSentRecently } from "../_shared/notice-dedupe.ts";
 
-const SITE = "https://app.churchmanagementsuite.org";
 const UUID = /^[0-9a-f-]{36}$/i;
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
   }
   const { data: profs } = userIds.length ? await svc.from("profiles").select("id, email").in("id", userIds) : { data: [] };
   const { data: mems } = userIds.length ? await svc.from("members").select("id, user_id, phone").eq("tenant_id", tenantId).in("user_id", userIds) : { data: [] };
-  const link = `${SITE}/t/${t.slug}/settings`;
+  const link = tenantPageUrl(t.slug, "settings");
   let sent = 0;
 
   for (const a of alerts) {
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
       if (channels.includes("email") && email && !(await emailSentRecently(svc, prefix))) {
         try {
           await sendRawManagedEmail({ supabase: svc as any, to: email, subject: `${t.name}: ${title}`, label: "call_minutes_alert", tenantId, messageId: prefix, idempotencyKey: prefix,
-            html: `<p>${esc(text)}</p><p><a href="${link}">Open Billing to top up</a></p>`, text: `${text}\n\nTop up: ${link}` });
+            html: `<p>${esc(text)}</p><p><a href="${escHtml(link)}">Open Billing to top up</a></p>`, text: `${text}\n\nTop up: ${link}` });
           sent++;
         } catch (e) { console.error("email failed", (e as Error).message); }
       }

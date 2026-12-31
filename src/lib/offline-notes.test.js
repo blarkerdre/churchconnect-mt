@@ -106,9 +106,20 @@ describe("offline sermon notes", () => {
 
   it("falls back to the copy on the device only when there is no internet", async () => {
     const store = memoryStore();
-    expect(await withDeviceCopy("k", async () => [1, 2], store)).toEqual([1, 2]);
-    expect(await withDeviceCopy("k", async () => { throw new Error("Failed to fetch"); }, store)).toEqual([1, 2]);
-    await expect(withDeviceCopy("k", async () => { throw new Error("permission denied"); }, store)).rejects.toThrow("permission denied");
+    await store.set("device-owner", "u1");
+    expect(await withDeviceCopy("u1:k", async () => [1, 2], store)).toEqual([1, 2]);
+    expect(await withDeviceCopy("u1:k", async () => { throw new Error("Failed to fetch"); }, store)).toEqual([1, 2]);
+    await expect(withDeviceCopy("u1:k", async () => { throw new Error("permission denied"); }, store)).rejects.toThrow("permission denied");
+  });
+
+  it("never shows a copy to anyone but the account the device belongs to", async () => {
+    const store = memoryStore();
+    await store.set("device-owner", "u1");
+    await store.set("u2:notes", ["someone else's note"]);
+    await expect(withDeviceCopy("u2:notes", async () => { throw new Error("Failed to fetch"); }, store)).rejects.toThrow("Failed to fetch");
+    const unowned = memoryStore();
+    await unowned.set("u1:notes", ["left behind"]);
+    await expect(withDeviceCopy("u1:notes", async () => { throw new Error("Failed to fetch"); }, unowned)).rejects.toThrow("Failed to fetch");
   });
 
   it("stops offline editing when a free trial or time-limited access has run out", () => {

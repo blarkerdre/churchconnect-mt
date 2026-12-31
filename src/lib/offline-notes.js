@@ -1,6 +1,6 @@
 // Offline rules for Personal Sermon Notes: on-device copies, changes waiting to
 // be saved online, and what happens when a note was also changed elsewhere.
-import { deviceStore } from "@/lib/offline-store";
+import { deviceStore, DEVICE_OWNER_KEY } from "@/lib/offline-store";
 
 export const NOTE_FIELDS = ["title", "speaker", "category", "service_date", "content", "folder_id"];
 export const OFFLINE_COPY_SUFFIX = " (offline copy)";
@@ -30,7 +30,9 @@ export async function withDeviceCopy(key, load, store = deviceStore) {
     return data;
   } catch (err) {
     if (!isNetworkError(err)) throw err;
-    const saved = await store.get(key);
+    // Copies are shown only for the account this device belongs to.
+    const owner = await store.get(DEVICE_OWNER_KEY);
+    const saved = owner && String(key).startsWith(`${owner}:`) ? await store.get(key) : undefined;
     if (saved === undefined) throw err;
     return saved;
   }

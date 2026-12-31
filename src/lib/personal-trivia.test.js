@@ -54,3 +54,17 @@ describe("personal-trivia", () => {
     expect(utcDateKey(new Date("2026-12-29T23:59:59Z"))).toBe("2026-12-29");
   });
 });
+import { serverQuizResult } from "@/lib/personal-trivia";
+
+describe("today's quiz marked by the server", () => {
+  it("shows the server's score and answers, not anything worked out in the browser", () => {
+    const r = serverQuizResult({
+      correct_count: 1, total_count: 5, score: 20, perfect_bonus: 0, current_streak: 3,
+      results: [{ index: 0, selected_index: 2, correct_index: 2, is_correct: true, reference: "John 3:16", explanation: "x" },
+        { index: 1, selected_index: null, correct_index: 0, is_correct: false }],
+    });
+    expect(r).toMatchObject({ correctCount: 1, totalCount: 5, score: 20, perfectBonus: 0, currentStreak: 3, saved: true });
+    expect(r.results[0]).toMatchObject({ selectedIndex: 2, correctIndex: 2, isCorrect: true, reference: "John 3:16" });
+    expect(r.results[1]).toMatchObject({ selectedIndex: null, correctIndex: 0, isCorrect: false });
+  });
+});

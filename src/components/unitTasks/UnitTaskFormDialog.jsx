@@ -195,11 +195,11 @@ export default function UnitTaskFormDialog({ open, onOpenChange, unitOptions = [
           </div>
           <div className="space-y-1.5">
             <Label>Title</Label>
-            <Input value={form.title} onChange={(e) => update("title", e.target.value)} placeholder="e.g. Prepare Sunday rehearsal" />
+            <Input maxLength={150} value={form.title} onChange={(e) => update("title", e.target.value)} placeholder="e.g. Prepare Sunday rehearsal" />
           </div>
           <div className="space-y-1.5">
             <Label>Description</Label>
-            <Textarea rows={3} value={form.description} onChange={(e) => update("description", e.target.value)} />
+            <Textarea rows={3} maxLength={2000} value={form.description} onChange={(e) => update("description", e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label>Due date</Label>

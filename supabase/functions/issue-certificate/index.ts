@@ -4,6 +4,7 @@ import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
 import { writeAudit } from "../_shared/audit.ts";
 import { sendRawManagedEmail } from "../_shared/managed-email.ts";
 import { escapeLike } from "../_shared/like-escape.ts";
+import { escHtml, tenantPageUrl } from "../_shared/tenant-link.ts";
 
 // Only accept plain #RRGGBB colours from saved templates; anything else falls back.
 const hexOr = (v: unknown, fallback: string): string =>
@@ -959,16 +960,27 @@ async function deliverCertificate(
     console.warn("Failed to create certificate notification:", notifyErr);
   }
 
-  if (opts.email === false || !member?.email || !filePath) return;
+  if (opts.email === false || !filePath) return;
+
+  // The email goes only to the student's own confirmed sign-in address, never
+  // to the address typed on the member record, which an admin can change.
+  let recipient: string | null = null;
+  try {
+    if (member?.user_id) {
+      const { data: account } = await supabase.auth.admin.getUserById(member.user_id);
+      recipient = account?.user?.email_confirmed_at ? (account.user.email ?? null) : null;
+    }
+  } catch (_) { recipient = null; }
+  if (!recipient) return;
 
   try {
     // No open download link in the email: anyone holding it could fetch the file,
     // even after the person leaves the church. Point to the signed-in profile page,
     // where access is re-checked on every download.
-    let profileUrl = "https://app.churchmanagementsuite.org/my-profile";
+    let profileUrl = tenantPageUrl(null, "my-profile");
     try {
       const { data: t } = await supabase.from("tenants").select("slug").eq("id", tenantId).maybeSingle();
-      if (t?.slug) profileUrl = `https://app.churchmanagementsuite.org/t/${t.slug}/my-profile`;
+      profileUrl = tenantPageUrl(t?.slug, "my-profile");
     } catch (_) { /* fall back to the generic profile link */ }
     const signedUrl = { signedUrl: profileUrl };
 
@@ -989,7 +1001,7 @@ async function deliverCertificate(
           <h2 style="margin:0 0 16px;color:${bgColor};font-size:22px;">Congratulations, ${escapeXml(member.first_name || "")}! 🎉</h2>
           <p style="margin:0 0 12px;color:#333;font-size:15px;line-height:1.6;">You have successfully completed <strong>${escapeXml(trainingType)}</strong> at ${escapeXml(churchName)}.</p>
           <p style="margin:0 0 24px;color:#333;font-size:15px;">Your certificate number is: <strong>${escapeXml(certificateNumber)}</strong></p>
-          ${signedUrl?.signedUrl ? `<p style="text-align:center;"><a href="${signedUrl.signedUrl}" style="display:inline-block;padding:12px 24px;background-color:${bgColor};color:white;text-decoration:none;border-radius:6px;font-weight:600;">Sign in to download</a></p>` : ""}
+          ${signedUrl?.signedUrl ? `<p style="text-align:center;"><a href="${escHtml(signedUrl.signedUrl)}" style="display:inline-block;padding:12px 24px;background-color:${bgColor};color:white;text-decoration:none;border-radius:6px;font-weight:600;">Sign in to download</a></p>` : ""}
           <p style="margin:24px 0 0;color:#888;font-size:12px;">Your certificate stays available in your profile page.</p>
         </td></tr>
       </table>
@@ -999,7 +1011,7 @@ async function deliverCertificate(
 
     await sendRawManagedEmail({
       supabase,
-      to: member.email,
+      to: recipient,
       subject: `Your ${trainingType} Certificate - ${churchName}`,
       html,
       text: plainText,
