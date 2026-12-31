@@ -75,9 +75,10 @@ export default function PublicRegistration() {
   }, [tenantSlug]);
 
   useEffect(() => {
-    supabase.rpc("get_active_wsf_centre_names")
+    if (!tenantSlug) { setWsfCentres([]); return; }
+    supabase.rpc("get_active_wsf_centre_names", { _tenant_slug: tenantSlug })
       .then(({ data }) => setWsfCentres(data || []));
-  }, []);
+  }, [tenantSlug]);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const showChurchUnits = !HIDE_SPIRITUAL_STATUSES.includes(form.membership_status);

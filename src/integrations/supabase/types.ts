@@ -9368,7 +9368,7 @@ export type Database = {
         }[]
       }
       get_active_wsf_centre_names: {
-        Args: Record<PropertyKey, never>
+        Args: { _tenant_slug?: string }
         Returns: {
           id: string
           name: string

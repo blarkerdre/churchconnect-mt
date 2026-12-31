@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
         .from("tenants")
         .select("id, name, slug, settings")
         .eq("slug", slug)
+        .not("is_archived", "is", true)
         .maybeSingle();
       tenant = data as any;
     } else if (tenantIdParam) {
@@ -47,6 +48,7 @@ Deno.serve(async (req) => {
         .from("tenants")
         .select("id, name, slug, settings")
         .eq("id", tenantIdParam)
+        .not("is_archived", "is", true)
         .maybeSingle();
       tenant = data as any;
     }
