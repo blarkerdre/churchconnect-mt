@@ -9497,6 +9497,10 @@ export type Database = {
             Returns: boolean
           }
       holds_super_admin_role: { Args: { _user_id: string }; Returns: boolean }
+      invitation_sender_allowed: {
+        Args: { _invited_by: string; _role: string; _tenant_id: string }
+        Returns: boolean
+      }
       is_admin: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean

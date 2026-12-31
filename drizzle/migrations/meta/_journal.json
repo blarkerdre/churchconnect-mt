@@ -743,6 +743,13 @@
       "when": 1798732966821,
       "tag": "0105_security_batch_eleven_disabled_accounts_and_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1798735448264,
+      "tag": "0106_invitation_sender_recheck_on_confirm",
+      "breakpoints": true
     }
   ]
 }
