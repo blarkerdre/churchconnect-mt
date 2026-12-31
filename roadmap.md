@@ -158,3 +158,10 @@ Checked: all 232 automated tests pass, including assigned/unassigned/reassignmen
 - [ ] Offered, not started: the same treatment for the follow-up viewing rules, which are now the slowest part of a member read.
 
 Checked: what each of 219 people can see is identical before and after (compared in a rolled-back trial, then again live). Full member read about 1.3 s to 0.08 s per person; WCI Cardiff admin Active count about 0.9 s to 0.19 s. Not timed through the dashboard page itself.
+
+# Tour and landing page update
+- [x] Explain Reading Plan, Bible Trivia and Badges & Scoreboard through visible tab targets in the personal tour.
+- [x] Explain nickname moderation in the Tenant Admin tour; refresh homepage previews and FAQs.
+- [x] Check updated personal tour and landing page on desktop and 384px phone; all 293 regression tests pass.
+
+Checked: all three new personal-tour steps spotlight visible tabs, Finish and replay work, and homepage FAQs and personal sign-up links work without sideways scrolling. Tour history writes were mocked; no real tour history was changed. The Tenant Admin tour wording was updated but not opened as a platform admin in the browser.

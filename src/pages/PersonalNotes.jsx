@@ -321,7 +321,7 @@ export default function PersonalNotes() {
         <Tabs value={tab} onValueChange={changeTab} className="space-y-4">
           <TabsList className="grid h-auto w-full grid-cols-4 sm:inline-grid sm:w-auto">
             {TABS.map(({ value, label, short, icon: Icon }) => (
-              <TabsTrigger key={value} value={value} aria-label={label} className="flex flex-col items-center gap-0.5 px-1 py-1.5 text-xs sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm">
+              <TabsTrigger key={value} data-tour={`pn-tab-${value}`} value={value} aria-label={label} className="flex flex-col items-center gap-0.5 px-1 py-1.5 text-xs sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm">
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 <span className="sm:hidden">{short}</span>
                 <span className="hidden sm:inline">{label}</span>

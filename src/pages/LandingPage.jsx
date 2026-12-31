@@ -76,7 +76,7 @@ export default function LandingPage() {
               <Button size="lg" variant="secondary" className="h-12 text-base" asChild><Link to="/auth">Sign In</Link></Button>
             </div>
             <a href="https://domifortsolutions.com/book" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sidebar-foreground underline underline-offset-4">Book a demo <ArrowRight aria-hidden="true" className="h-4 w-4" /><span className="sr-only"> (opens in a new tab)</span></a>
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-sidebar-foreground/75">Not part of a church? Keep personal sermon notes, write offline, follow a Bible reading plan and enjoy daily Bible Trivia with your own plan.</p>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-sidebar-foreground/75">Not part of a church? Keep personal sermon notes, follow a Bible reading plan and enjoy daily Bible Trivia, streak badges and an optional nickname scoreboard with your own plan.</p>
             <div className="mt-6 flex min-h-12 justify-center"><TrustpilotBadge tone="light" className="max-w-full flex-wrap justify-center" /></div>
           </div>
         </section>
