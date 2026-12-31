@@ -7,6 +7,7 @@ import { BrowserRouter as Router, Route, Routes, Navigate, useParams, useLocatio
 import { Suspense } from "react";
 import { lazyRetry } from "@/lib/lazy-retry";
 import { churchUnitTabs } from "@/lib/church-unit-tabs";
+import PageUrlTags from "@/components/PageUrlTags";
 import { useUnitMembership } from "@/hooks/useUnitMembership";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { TenantProvider } from "@/contexts/TenantContext";
@@ -367,6 +368,7 @@ function App() {
           <DeleteConfirmProvider>
             <ConfirmProvider>
               <PageViewTracker />
+              <PageUrlTags />
               <AppRoutes />
               <MFASetupDialog />
               <CookieConsentBanner />

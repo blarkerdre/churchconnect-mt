@@ -8,4 +8,4 @@ Disallow: /accept-invite
 Disallow: /unsubscribe
 Disallow: /presentation
 
-Sitemap: https://churchmanagementsuite.org/sitemap.xml
+Sitemap: https://app.churchmanagementsuite.org/sitemap.xml

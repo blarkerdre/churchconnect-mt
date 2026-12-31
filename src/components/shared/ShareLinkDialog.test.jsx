@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import ShareLinkDialog from "./ShareLinkDialog";
-const payload = { title: "ChurchConnect", text: "Try ChurchConnect", url: "https://churchmanagementsuite.org/" };
+const payload = { title: "ChurchConnect", text: "Try ChurchConnect", url: "https://app.churchmanagementsuite.org/" };
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("reviewed sharing", () => {
   it("does not share or copy when opening a preview", () => {
