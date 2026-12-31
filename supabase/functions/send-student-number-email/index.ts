@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
 
     const { data: reg, error: regErr } = await admin
       .from("course_registrations")
-      .select("id, tenant_id, course_id, member_id, status, student_number, members(first_name, last_name, email)")
+      .select("id, tenant_id, course_id, member_id, status, student_number, members(first_name, last_name, user_id)")
       .eq("id", registration_id)
       .maybeSingle();
     if (regErr || !reg) return json({ error: "Registration not found" }, 404);
@@ -65,8 +65,16 @@ Deno.serve(async (req) => {
     if (!reg.student_number) {
       return json({ error: "Registration has no student number yet" }, 400);
     }
-    if (!reg.members?.email) {
-      return json({ error: "Member has no email on file" }, 400);
+    // The notice goes only to the student's own confirmed sign-in address,
+    // never to the editable email on the member record.
+    const studentUserId = (reg.members as { user_id?: string | null } | null)?.user_id;
+    let studentEmail: string | null = null;
+    if (studentUserId) {
+      const { data: account } = await admin.auth.admin.getUserById(studentUserId);
+      studentEmail = account?.user?.email_confirmed_at ? (account.user.email ?? null) : null;
+    }
+    if (!studentEmail) {
+      return json({ error: "This student has not confirmed their sign-in email yet" }, 400);
     }
 
     const { data: tenant } = await admin
@@ -82,7 +90,7 @@ Deno.serve(async (req) => {
       if (c?.name) courseName = c.name;
     }
 
-    const emailLower = reg.members.email.trim().toLowerCase();
+    const emailLower = studentEmail.trim().toLowerCase();
 
     let emailSent = true;
     let emailError: string | null = null;

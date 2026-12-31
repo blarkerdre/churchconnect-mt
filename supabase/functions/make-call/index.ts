@@ -1,4 +1,5 @@
 import { loadTenantPhoneSet, isTenantPhone } from "../_shared/tenant-phones.ts";
+import { phoneBelongsToFollowup } from "./rules.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validateOutboundUrl, validateMethod } from "../_shared/url-validator.ts";
 import { bridgeTwiml, normalizeCallNumber } from "../_shared/call-bridge.ts";
@@ -81,7 +82,7 @@ Deno.serve(async (req) => {
         if (isFollowupMember) {
           const { data: followupRow } = await serviceClient
             .from("followups")
-            .select("id, tenant_id, assigned_to, created_by")
+            .select("id, tenant_id, assigned_to, created_by, member_id")
             .eq("id", reference_id)
             .eq("tenant_id", tenant_id)
             .maybeSingle();
@@ -89,6 +90,20 @@ Deno.serve(async (req) => {
             followupRow &&
             (followupRow.assigned_to === user.id || followupRow.created_by === user.id)
           ) {
+            // The call may only go to the person that follow-up is about.
+            const [{ data: fm }, { data: ft }] = await Promise.all([
+              serviceClient.from("members").select("phone")
+                .eq("id", followupRow.member_id).eq("tenant_id", tenant_id).eq("phone_added_by_leader", false).maybeSingle(),
+              serviceClient.from("first_timers").select("phone")
+                .eq("member_id", followupRow.member_id).eq("tenant_id", tenant_id).limit(5),
+            ]);
+            const numbers = [fm?.phone, ...((ft || []).map((r: { phone: string | null }) => r.phone))];
+            if (!followupRow.member_id || !phoneBelongsToFollowup(String(recipient_phone || ""), numbers)) {
+              return new Response(JSON.stringify({ error: "You can only call the person this follow-up is about" }), {
+                status: 403,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              });
+            }
             allowedAsFollowupMember = true;
           }
         }

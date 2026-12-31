@@ -8874,6 +8874,7 @@ export type Database = {
           tenant_slug: string
         }[]
       }
+      account_disabled: { Args: { _user_id: string }; Returns: boolean }
       add_call_minutes_for_topup: {
         Args: { _session_id: string }
         Returns: number
@@ -9495,6 +9496,7 @@ export type Database = {
             }
             Returns: boolean
           }
+      holds_super_admin_role: { Args: { _user_id: string }; Returns: boolean }
       is_admin: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean

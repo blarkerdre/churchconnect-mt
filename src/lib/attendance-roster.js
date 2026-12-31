@@ -1,5 +1,5 @@
 import { csvSafeCell } from "@/lib/csv-safe";
-import { toImageDataUrl } from "@/lib/logo-data-url";
+import { toImageDataUrl, safeImageDataUrl } from "@/lib/logo-data-url";
 
 /**
  * Shared attendance roster export helpers.
@@ -122,7 +122,7 @@ function rosterHtml(roster, logo) {
   .foot { margin-top: 14px; font-size: 10px; color: #94a3b8; }
 </style></head><body>
   <div class="head">
-    ${logo?.dataUrl ? `<img src="${logo.dataUrl}" alt="" />` : ""}
+    ${safeImageDataUrl(logo?.dataUrl) ? `<img src="${safeImageDataUrl(logo.dataUrl)}" alt="" />` : ""}
     <div class="txt">
       ${roster.orgName ? `<p class="org">${escHtml(roster.orgName)}</p>` : ""}
       <h1>${escHtml(roster.title)}</h1>

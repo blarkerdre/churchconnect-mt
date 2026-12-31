@@ -9,7 +9,7 @@ import { useTenant } from "@/contexts/TenantContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { fetchCourseTemplate } from "@/lib/certificate-template-lookup";
-import { toImageDataUrl, aspectStyle } from "@/lib/logo-data-url";
+import { toImageDataUrl, aspectStyle, safeImageDataUrl } from "@/lib/logo-data-url";
 import { useResolvedBrandingUrl } from "@/lib/branding-url";
 
 function escHtml(str) {
@@ -328,8 +328,8 @@ export default function StatementOfResult({ open, onOpenChange, member, course, 
       (b) => `<tr><td>${escHtml(b.label)}</td><td>${escHtml(b.letter)}&nbsp;&nbsp;${b.min}-${b.max}</td></tr>`
     ).join("");
 
-    const logoHtml = logoImg
-      ? `<img src="${logoImg.dataUrl}" alt="Logo" style="${aspectStyle(logoImg, 130, 360)}margin:0 auto 6px;display:block;object-fit:contain;" />`
+    const logoHtml = safeImageDataUrl(logoImg?.dataUrl)
+      ? `<img src="${safeImageDataUrl(logoImg.dataUrl)}" alt="Logo" style="${aspectStyle(logoImg, 130, 360)}margin:0 auto 6px;display:block;object-fit:contain;" />`
       : "";
 
     const centreLine = centreName
@@ -340,8 +340,8 @@ export default function StatementOfResult({ open, onOpenChange, member, course, 
       ? `<div class="watermark">WOFBI</div>`
       : "";
 
-    const signatureHtml = signatureImg
-      ? `<img src="${signatureImg.dataUrl}" alt="Signature" style="${aspectStyle(signatureImg, 60, 220)}object-fit:contain;" />`
+    const signatureHtml = safeImageDataUrl(signatureImg?.dataUrl)
+      ? `<img src="${safeImageDataUrl(signatureImg.dataUrl)}" alt="Signature" style="${aspectStyle(signatureImg, 60, 220)}object-fit:contain;" />`
       : `<div style="border-bottom:1px solid #333;width:180px;height:40px;"></div>`;
 
     const html = `<!DOCTYPE html><html><head><title>Statement of Result - ${escHtml(member.name)}</title>

@@ -38,7 +38,10 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Admin access required for this tenant" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       // Confirm target user belongs to that tenant
-      const { data: targetBelongs } = await supabase.rpc("user_belongs_to_tenant", { _user_id: user_id, _tenant_id: tenant_id });
+      // Read the saved membership directly so a disabled person can be re-enabled.
+      const { data: targetRows } = await supabase.from("tenant_memberships")
+        .select("user_id").eq("user_id", user_id).eq("tenant_id", tenant_id).limit(1);
+      const targetBelongs = (targetRows?.length ?? 0) > 0;
       if (!targetBelongs) {
         return new Response(JSON.stringify({ error: "Target user is not a member of this tenant" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
@@ -61,7 +64,8 @@ Deno.serve(async (req) => {
     }
 
     // Prevent non-super-admin from disabling super_admin accounts
-    const { data: targetIsSuperAdmin } = await supabase.rpc("has_role", { _user_id: user_id, _role: "super_admin" });
+    // Stored role, so a disabled super-admin stays protected.
+    const { data: targetIsSuperAdmin } = await supabase.rpc("holds_super_admin_role", { _user_id: user_id });
     if (targetIsSuperAdmin && !callerIsSuperAdmin) {
       return new Response(JSON.stringify({ error: "Only super-admins can disable super-admin accounts" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }

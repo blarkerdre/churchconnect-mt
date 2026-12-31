@@ -160,14 +160,15 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Leaders who are not admins may never issue, re-issue or release their own certificate.
+    // Nobody issues, re-issues or releases their own certificate - church admins included
+    // (they also control pass marks, subjects and the grade). Only the platform owner is exempt.
     let mustNotBeOwn = false;
     const isOwnMember = async (id: string) => {
       const { data: own } = await supabase.from("members").select("user_id").eq("id", id).eq("tenant_id", tenant_id).maybeSingle();
       return !!own?.user_id && own.user_id === userId;
     };
     const ownCertificateRefusal = () => new Response(
-      JSON.stringify({ error: "A church admin must issue your own certificate" }),
+      JSON.stringify({ error: "Another church admin must issue your own certificate" }),
       { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
 
@@ -192,7 +193,8 @@ Deno.serve(async (req) => {
           isTrainingRepLeader = !!assignment;
         }
       }
-      mustNotBeOwn = !isAdminResult;
+      const { data: isSuperResult } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
+      mustNotBeOwn = isSuperResult !== true;
       if (!isAdminResult && !isTrainingRepLeader) {
         return new Response(
           JSON.stringify({ error: "Only admins and the Training Rep unit leader can issue certificates" }),

@@ -87,9 +87,8 @@ Deno.serve(async (req) => {
         }
 
         // Skip super_admins even if they have no tenant memberships
-        const { data: isSuperAdmin, error: roleError } = await supabase.rpc("has_role", {
+        const { data: isSuperAdmin, error: roleError } = await supabase.rpc("holds_super_admin_role", {
           _user_id: u.id,
-          _role: "super_admin",
         });
         if (roleError || typeof isSuperAdmin !== "boolean") {
           errors.push({ id: u.id, error: "Unable to verify account role; cleanup skipped." });

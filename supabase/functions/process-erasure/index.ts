@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
           admin.from("tenant_memberships").select("id").eq("user_id", subjectUserId).neq("tenant_id", tenantId).limit(1),
           admin.from("members").select("id").eq("user_id", subjectUserId).neq("tenant_id", tenantId).limit(1),
           admin.from("user_roles").select("id").eq("user_id", subjectUserId).neq("tenant_id", tenantId).limit(1),
-          admin.rpc("has_role", { _user_id: subjectUserId, _role: "super_admin" }),
+          admin.rpc("holds_super_admin_role", { _user_id: subjectUserId }),
         ]);
       const hasOtherTies = (otherMemberships?.length ?? 0) > 0 || (otherMembers?.length ?? 0) > 0 ||
         (otherRoles?.length ?? 0) > 0 || isSuper === true;

@@ -274,7 +274,7 @@ function EventItem({ event, member, onRead, onOpen, user, tenantId, withTenant }
 }
 
 export default function MemberFeed({ member }) {
-  const { user } = useAuth();
+  const { user, isAdmin, isUnitLeader, isWSFLeader } = useAuth();
   const { tenantId, scopeQuery, withTenant } = useTenantQuery();
   const queryClient = useQueryClient();
   const [readIds, setReadIds] = useState(new Set());
@@ -333,7 +333,9 @@ export default function MemberFeed({ member }) {
   });
 
   const relevantAnnouncements = announcements.filter(a => {
-    if (a.target_audience === "Leaders Only") return false;
+    // Leader notices reach the leaders they are addressed to, matching the saved access rule.
+    if (a.target_audience === "Leaders Only") return !!(isAdmin || isUnitLeader || isWSFLeader);
+    if (a.target_audience === "Home Cell Leaders") return !!(isAdmin || isWSFLeader);
     if (a.target_audience === "All" || a.target_audience === "All Members" || !a.target_audience) return true;
     if (member?.church_unit && member.church_unit !== "None" && a.target_audience === member.church_unit) return true;
     return false;

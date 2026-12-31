@@ -736,6 +736,13 @@
       "when": 1798559587679,
       "tag": "0104_security_batch_ten_disabled_accounts_self_records_and_reopening",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1798732966821,
+      "tag": "0105_security_batch_eleven_disabled_accounts_and_reactions",
+      "breakpoints": true
     }
   ]
 }

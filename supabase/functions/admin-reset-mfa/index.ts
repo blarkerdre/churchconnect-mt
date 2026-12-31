@@ -60,16 +60,14 @@ Deno.serve(async (req) => {
       });
       if (!callerIsTenantAdmin) return json({ error: "Admin access required for this tenant" }, 403);
 
-      const { data: targetBelongs } = await supabase.rpc("user_belongs_to_tenant", {
-        _user_id: user_id,
-        _tenant_id: tenant_id,
-      });
+      // Read the saved membership directly so disabled people can still be managed.
+      const { data: targetRows } = await supabase.from("tenant_memberships")
+        .select("user_id").eq("user_id", user_id).eq("tenant_id", tenant_id).limit(1);
+      const targetBelongs = (targetRows?.length ?? 0) > 0;
       if (!targetBelongs) return json({ error: "Target user is not a member of this tenant" }, 403);
 
-      const { data: targetIsSuperAdmin } = await supabase.rpc("has_role", {
-        _user_id: user_id,
-        _role: "super_admin",
-      });
+      // Stored role, so a disabled super-admin stays protected.
+      const { data: targetIsSuperAdmin } = await supabase.rpc("holds_super_admin_role", { _user_id: user_id });
       if (targetIsSuperAdmin) {
         return json({ error: "Only super-admins can reset 2FA for super-admin accounts" }, 403);
       }

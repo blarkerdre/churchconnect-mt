@@ -11,6 +11,17 @@ function blobToDataUrl(blob) {
   });
 }
 
+const SAFE_IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * Only plain base64 picture data may be written into print markup. Anything
+ * else (quotes, markup, other content types) is refused, so a saved logo or
+ * signature value can never break out of the image tag.
+ */
+export function safeImageDataUrl(value) {
+  return typeof value === "string" && SAFE_IMAGE_DATA_URL.test(value) ? value : null;
+}
+
 function measure(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -29,8 +40,10 @@ function measure(dataUrl) {
 export async function toImageDataUrl(url) {
   if (!url || typeof url !== "string") return null;
   if (url.startsWith("data:")) {
-    const dims = await measure(url);
-    return { dataUrl: url, ...dims };
+    const safe = safeImageDataUrl(url);
+    if (!safe) return null;
+    const dims = await measure(safe);
+    return { dataUrl: safe, ...dims };
   }
   if (cache.has(url)) return cache.get(url);
 
@@ -41,7 +54,8 @@ export async function toImageDataUrl(url) {
       if (!res.ok) return null;
       const blob = await res.blob();
       if (!blob.size || blob.size > 8 * 1024 * 1024) return null;
-      const dataUrl = await blobToDataUrl(blob);
+      const dataUrl = safeImageDataUrl(await blobToDataUrl(blob));
+      if (!dataUrl) return null;
       const dims = await measure(dataUrl);
       return { dataUrl, type: blob.type || "image/png", ...dims };
     } catch {
