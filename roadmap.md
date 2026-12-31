@@ -1,10 +1,18 @@
+# Optimise and update (31 Dec)
+- [x] Speed: My Sermon Notes loads Bible Trivia, Reading Plan and Badges only when opened; small logo on sign-in, sign-up, Trust and My Sermon Notes.
+- [x] My Sermon Notes polish and phone header (title on one line, icon-only sign out on phones).
+- [x] Platform admins can remove a scoreboard nickname (Tenant Admin - Personal Notes); removed nicknames stay blocked and the person is told.
+- [x] Search description mentions Bible reading.
+
+Waiting on the owner: the dashboard's member count takes about a second for a church of 365 because every member is checked against all access rules; speeding it up means reorganising those rules.
+
 # Bible reading plan, badges and scoreboard (My Sermon Notes)
 - [x] Reading Plan tab: four plans, KJV passage reader, tick/untick, reading streak and progress.
 - [x] Badges at 7/30/100 days for reading and Bible Trivia, with milestone-only sharing.
 - [x] Opt-in nickname scoreboard (week and all time), visible only to people on it; leave anytime.
 - [x] Rules checked with a rolled-back trial on two personal accounts; 289 tests pass; desktop and 384px phone checked with stand-in data, nothing saved.
 
-Not built: free-month referral reward (discussed), admin removal of an unsuitable nickname, offline ticking. Publishing is the owner's action.
+Not built: free-month referral reward (discussed), offline ticking. Publishing is the owner's action.
 
 # Audience growth
 - [x] Home page labelled sample previews, personal benefits, saved plan display and FAQ; dedicated personal sign-up retained.

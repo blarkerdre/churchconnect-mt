@@ -81,6 +81,16 @@ export default function PersonalAwards({ readOnly = false }) {
     },
   });
   const joined = !!nickname.data;
+  // A platform admin can take an unsuitable nickname off the scoreboard; tell the person why they are no longer on it.
+  const removed = useQuery({
+    queryKey: ["personal-scoreboard-removed", user?.id],
+    enabled: !!user?.id && nickname.isSuccess && !joined,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_removed_scoreboard_nickname");
+      if (error) throw error;
+      return data || null;
+    },
+  });
   const board = useQuery({
     queryKey: ["personal-scoreboard", user?.id, period],
     enabled: !!user?.id && joined,
@@ -94,6 +104,7 @@ export default function PersonalAwards({ readOnly = false }) {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["personal-scoreboard-name"] });
     queryClient.invalidateQueries({ queryKey: ["personal-scoreboard"] });
+    queryClient.invalidateQueries({ queryKey: ["personal-scoreboard-removed"] });
   };
   const join = useMutation({
     mutationFn: async (value) => {
@@ -179,6 +190,11 @@ export default function PersonalAwards({ readOnly = false }) {
             </div>
           ) : !joined ? (
             <>
+              {removed.data && (
+                <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">
+                  Your nickname <span className="font-semibold">{removed.data}</span> was removed by an administrator, so you are no longer on the scoreboard. Your streaks, badges and points are still saved. You can join again with a different nickname.
+                </p>
+              )}
               <p className="text-sm text-muted-foreground">
                 You are not on the scoreboard. If you join, other people on it see only the nickname you choose and your points - never your name, email, notes or what you read. You can leave at any time.
               </p>

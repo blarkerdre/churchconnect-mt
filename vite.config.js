@@ -23,7 +23,7 @@ export default defineConfig({
       workbox: {
         globPatterns: [
           '**/*.{js,css}',
-          'lovable-uploads/church-connect-logo-transparent.png',
+          'lovable-uploads/church-connect-logo-small.webp',
           'notes-icon-192.png',
         ],
         // The Bible text is large: it is kept the first time Bible Trivia is opened instead.

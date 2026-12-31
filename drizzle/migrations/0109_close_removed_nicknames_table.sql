@@ -1,0 +1,1 @@
+REVOKE ALL ON public.personal_scoreboard_removed_names FROM anon, authenticated;

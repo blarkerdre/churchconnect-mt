@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -19,13 +19,20 @@ import usePersonalNotesApp from "@/hooks/usePersonalNotesApp";
 import { deviceStore } from "@/lib/offline-store";
 import { accessSnapshot, offlineCanWrite, offlineKey, readQueue } from "@/lib/offline-notes";
 import ChangePasswordDialog from "@/components/personalnotes/ChangePasswordDialog";
-import PersonalTrivia from "@/components/personalnotes/PersonalTrivia";
-import PersonalReading from "@/components/personalnotes/PersonalReading";
-import PersonalAwards from "@/components/personalnotes/PersonalAwards";
 import SermonNotes from "@/pages/SermonNotes";
 import { TourProvider } from "@/components/tour/TourProvider";
 import ModuleTour from "@/components/tour/ModuleTour";
 import { formatPlanPrice } from "@/lib/personal-notes";
+import { lazyRetry } from "@/lib/lazy-retry";
+
+// Loaded only when their tab is opened, so the notes screen opens faster.
+const PersonalTrivia = lazyRetry(() => import("@/components/personalnotes/PersonalTrivia"));
+const PersonalReading = lazyRetry(() => import("@/components/personalnotes/PersonalReading"));
+const PersonalAwards = lazyRetry(() => import("@/components/personalnotes/PersonalAwards"));
+
+function TabFallback() {
+  return <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading...</p>;
+}
 
 async function billing(action) {
   const { data, error } = await supabase.functions.invoke("personal-notes-billing", { body: { action } });
@@ -148,9 +155,9 @@ export default function PersonalNotes() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            <img src="/lovable-uploads/church-connect-logo-transparent.png" alt="" className="h-8 w-8 shrink-0 object-contain" />
+            <img src="/lovable-uploads/church-connect-logo-small.webp" alt="" width="32" height="32" className="h-8 w-8 shrink-0 object-contain" />
             <div className="min-w-0">
-              <p className="font-display text-base font-bold leading-tight text-primary">My Sermon Notes</p>
+              <p className="whitespace-nowrap font-display text-base font-bold leading-tight text-primary">My Sermon Notes</p>
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
             </div>
           </div>
@@ -163,8 +170,8 @@ export default function PersonalNotes() {
                 <Download className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Install app</span>
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={handleSignOut}>
-              <LogOut className="mr-1 h-4 w-4" /> Sign out
+            <Button variant="outline" size="sm" onClick={handleSignOut} aria-label="Sign out">
+              <LogOut className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Sign out</span>
             </Button>
           </div>
         </div>
@@ -233,9 +240,9 @@ export default function PersonalNotes() {
             </div>
           ) : active && override === "grant" && !planActive ? (
             <div>
-              <p className="flex items-center gap-2 font-semibold">
+              <div className="flex flex-wrap items-center gap-2 font-semibold">
                 Personal access <Badge>Given by an administrator</Badge>
-              </p>
+              </div>
               <p className="text-sm text-muted-foreground">
                 {overrideUntil
                   ? `You can add and edit notes without paying until ${format(new Date(overrideUntil), "PPP")}.`
@@ -245,9 +252,9 @@ export default function PersonalNotes() {
           ) : active ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="flex items-center gap-2 font-semibold">
+                <div className="flex flex-wrap items-center gap-2 font-semibold">
                   Personal plan <Badge>{sub?.status === "trialing" ? "Free trial" : "Active"}</Badge>
-                </p>
+                </div>
                 {sub?.current_period_end && (
                   <p className="text-sm text-muted-foreground">
                     {isCardlessTrial
@@ -325,13 +332,13 @@ export default function PersonalNotes() {
             <SermonNotes personal readOnly={!canWrite} />
           </TabsContent>
           <TabsContent value="trivia" className="mt-0">
-            <PersonalTrivia readOnly={!canWrite} />
+            <Suspense fallback={<TabFallback />}><PersonalTrivia readOnly={!canWrite} /></Suspense>
           </TabsContent>
           <TabsContent value="reading" className="mt-0">
-            <PersonalReading readOnly={!canWrite} />
+            <Suspense fallback={<TabFallback />}><PersonalReading readOnly={!canWrite} /></Suspense>
           </TabsContent>
           <TabsContent value="awards" className="mt-0">
-            <PersonalAwards readOnly={!canWrite} />
+            <Suspense fallback={<TabFallback />}><PersonalAwards readOnly={!canWrite} /></Suspense>
           </TabsContent>
         </Tabs>
       </main>

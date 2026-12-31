@@ -4884,6 +4884,31 @@ export type Database = {
           },
         ]
       }
+      personal_scoreboard_removed_names: {
+        Row: {
+          nickname: string
+          nickname_key: string
+          removed_at: string
+          removed_by: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          nickname: string
+          nickname_key: string
+          removed_at?: string
+          removed_by?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          nickname?: string
+          nickname_key?: string
+          removed_at?: string
+          removed_by?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       personal_trivia_attempts: {
         Row: {
           correct_count: number
@@ -9009,6 +9034,20 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_remove_scoreboard_nickname: {
+        Args: { _user_id: string }
+        Returns: string
+      }
+      admin_scoreboard_nicknames: {
+        Args: { _limit?: number; _offset?: number; _search?: string }
+        Returns: {
+          email: string
+          joined_at: string
+          nickname: string
+          total_count: number
+          user_id: string
+        }[]
+      }
       altar_ministry_user_ids: {
         Args: { _tenant_id: string }
         Returns: string[]
@@ -9836,6 +9875,10 @@ export type Database = {
       mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_attempted_subject: { Args: { _subject_id: string }; Returns: boolean }
       my_course: { Args: { _course_id: string }; Returns: boolean }
+      my_removed_scoreboard_nickname: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       my_scoreboard_nickname: {
         Args: Record<PropertyKey, never>
         Returns: string

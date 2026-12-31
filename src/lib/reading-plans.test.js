@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { BOOKS } from "@/lib/bible/refs";
-import { READING_PLANS, planDays, passageLabel, nextUnreadDay, streakBadges, topBadge, nicknameProblem, READING_POINTS_PER_DAY } from "./reading-plans";
+import { READING_PLANS, planDays, passageLabel, nextUnreadDay, streakBadges, topBadge, nicknameProblem, readingError, READING_POINTS_PER_DAY } from "./reading-plans";
 
 describe("reading plans", () => {
   it("offers Proverbs in a month and the New Testament in 90 days", () => {
@@ -52,5 +52,10 @@ describe("reading plans", () => {
     expect(nicknameProblem("Church Connect")).not.toBe("");
     expect(nicknameProblem("Ad-min")).not.toBe("");
     expect(nicknameProblem("a".repeat(21))).not.toBe("");
+  });
+
+  it("tells the person when a nickname was removed by an admin or is already taken", () => {
+    expect(readingError({ message: "NICKNAME_NOT_ALLOWED" })).toBe("That nickname is not allowed. Please choose another.");
+    expect(readingError({ message: "NICKNAME_TAKEN" })).toBe("That nickname is already taken. Please choose another.");
   });
 });

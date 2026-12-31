@@ -757,6 +757,20 @@
       "when": 1798738654115,
       "tag": "0107_personal_reading_plan_and_scoreboard",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1798741040092,
+      "tag": "0108_admin_remove_scoreboard_nickname",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1798741129042,
+      "tag": "0109_close_removed_nicknames_table",
+      "breakpoints": true
     }
   ]
 }

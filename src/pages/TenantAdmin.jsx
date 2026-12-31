@@ -38,6 +38,7 @@ import PlatformUsersTab from "@/components/tenants/PlatformUsersTab";
 import PricingTab from "@/components/tenants/PricingTab";
 import PersonalNotesPlanCard from "@/components/tenants/PersonalNotesPlanCard";
 import PersonalNotesUsersCard from "@/components/tenants/PersonalNotesUsersCard";
+import ScoreboardNicknamesCard from "@/components/tenants/ScoreboardNicknamesCard";
 import SLATemplateAdmin from "@/components/tenants/SLATemplateAdmin";
 
 import { FEATURE_MODULES } from "@/lib/feature-modules";
@@ -732,6 +733,7 @@ export default function TenantAdmin() {
 
         <TabsContent value="personal-notes">
           <PersonalNotesUsersCard />
+          <ScoreboardNicknamesCard />
         </TabsContent>
 
         <TabsContent value="pricing">

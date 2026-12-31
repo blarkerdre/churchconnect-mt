@@ -86,6 +86,7 @@ export function readingError(error) {
   if (msg.includes("DAILY_LIMIT")) return `You can tick up to ${DAILY_TICK_LIMIT} readings a day. Carry on tomorrow.`;
   if (msg.includes("UNDO_TODAY_ONLY")) return "A reading can only be unticked on the day it was ticked.";
   if (msg.includes("NICKNAME_TAKEN")) return "That nickname is already taken. Please choose another.";
+  if (msg.includes("NICKNAME_NOT_ALLOWED")) return "That nickname is not allowed. Please choose another.";
   if (msg.includes("NICKNAME_INVALID")) return "Use 3 to 20 letters, numbers, spaces, hyphens or underscores, and avoid official-sounding names.";
   return "Something went wrong. Please check your connection and try again.";
 }

@@ -91,7 +91,7 @@ export default function Trust() {
       <nav className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-lg">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2">
-            <img src="/lovable-uploads/church-connect-logo-transparent.png" alt="ChurchConnect logo" className="h-9 w-9 object-contain" />
+            <img src="/lovable-uploads/church-connect-logo-small.webp" alt="ChurchConnect logo" width="36" height="36" className="h-9 w-9 object-contain" />
             <span className="font-display text-lg font-bold text-primary">ChurchConnect</span>
           </Link>
           <Button variant="outline" size="sm" asChild>
@@ -160,7 +160,7 @@ export default function Trust() {
       <footer className="border-t border-border bg-card px-4 py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex items-center gap-2">
-            <img src="/lovable-uploads/church-connect-logo-transparent.png" alt="" className="h-7 w-7 object-contain" />
+            <img src="/lovable-uploads/church-connect-logo-small.webp" alt="" width="28" height="28" loading="lazy" decoding="async" className="h-7 w-7 object-contain" />
             <span className="font-display text-sm font-bold text-primary">ChurchConnect</span>
           </div>
           <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} ChurchConnect. All rights reserved.</p>

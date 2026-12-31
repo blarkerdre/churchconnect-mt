@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { BookOpen, CheckCircle2, FolderOpen, Printer, Church, Eye, EyeOff, WifiOff, Download, Trophy } from "lucide-react";
+import { BookOpen, CheckCircle2, FolderOpen, Printer, Church, Eye, EyeOff, WifiOff, Download, Trophy, BookOpenCheck } from "lucide-react";
 import { formatPlanPrice } from "@/lib/personal-notes";
 import usePersonalNotesApp from "@/hooks/usePersonalNotesApp";
 
@@ -19,6 +19,7 @@ const POINTS = [
   { icon: WifiOff, text: "Read and write offline after your first connected visit" },
   { icon: Download, text: "Install My Sermon Notes on your home screen" },
   { icon: Trophy, text: "Enjoy daily Bible Trivia and unlimited practice" },
+  { icon: BookOpenCheck, text: "Follow a Bible reading plan and earn streak badges" },
   { icon: Church, text: "Join a church later and your notes come with you" },
 ];
 
@@ -110,7 +111,7 @@ export default function PersonalNotesSignup({ embedded = false }) {
       <div className="mx-auto grid w-full max-w-4xl gap-8 md:grid-cols-2 md:items-center">
         <div>
           {!embedded && <Link to="/" className="mb-6 inline-flex items-center gap-2">
-            <img src="/lovable-uploads/church-connect-logo-transparent.png" alt="" className="h-9 w-9 object-contain" />
+            <img src="/lovable-uploads/church-connect-logo-small.webp" alt="" width="36" height="36" className="h-9 w-9 object-contain" />
             <span className="font-display text-lg font-bold text-primary">ChurchConnect</span>
           </Link>}
           <Heading className="font-display text-3xl font-bold text-foreground">Personal Sermon Notes</Heading>
