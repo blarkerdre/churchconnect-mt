@@ -14,7 +14,7 @@ export default function InsertBibleRefDialog({ open, onOpenChange, onInsert }) {
   const [kjv, setKjv] = useState(null);
   const [preview, setPreview] = useState(null);
 
-  useEffect(() => { if (open) getKjv().then(setKjv); }, [open]);
+  useEffect(() => { if (open) getKjv().then(setKjv).catch(() => setKjv(null)); }, [open]);
 
   const maxChapter = kjv?.[bookIdx]?.c?.length || 150;
   const maxVerse = kjv?.[bookIdx]?.c?.[chapter - 1]?.length || 176;
@@ -25,10 +25,13 @@ export default function InsertBibleRefDialog({ open, onOpenChange, onInsert }) {
   }, [bookIdx, chapter, verseStart, verseEnd]);
 
   useEffect(() => {
+    if (!open) return;
     let alive = true;
-    lookupVerses(ref).then((d) => { if (alive) setPreview(d); });
+    lookupVerses(ref)
+      .then((d) => { if (alive) setPreview(d); })
+      .catch(() => { if (alive) setPreview(null); });
     return () => { alive = false; };
-  }, [ref]);
+  }, [ref, open]);
 
   const handleInsert = () => {
     onInsert?.(formatReference(ref));

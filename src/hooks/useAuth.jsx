@@ -281,6 +281,9 @@ export function AuthProvider({ children }) {
     if (error) forgetStoredSession();
     // Notes kept on this device for offline use must not outlive the sign-in.
     await clearDeviceStore();
+    try {
+      if (user?.id) Object.keys(localStorage).filter((k) => k.startsWith(`sermon-draft:${user.id}:`)).forEach((k) => localStorage.removeItem(k));
+    } catch { /* ignore */ }
     clearMfaPassed();
     setUser(null);
     setProfile(null);

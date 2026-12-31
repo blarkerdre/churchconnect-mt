@@ -116,7 +116,8 @@ describe("offline sermon notes", () => {
     expect(offlineCanWrite(trial, new Date("2027-01-10T00:00:00Z"))).toBe(true);
     expect(offlineCanWrite(trial, new Date("2027-01-13T00:00:00Z"))).toBe(false);
     const paid = accessSnapshot({ canWrite: true, church: false, superAdmin: false, status: { active: true, plan_active: true, subscription: { status: "active", has_stripe_subscription: true, current_period_end: "2027-01-12T14:24:00Z" } } });
-    expect(offlineCanWrite(paid, new Date("2027-02-01T00:00:00Z"))).toBe(true);
+    expect(offlineCanWrite(paid, new Date("2027-02-01T00:00:00Z"))).toBe(false);
+    expect(offlineCanWrite(paid, new Date("2027-01-10T00:00:00Z"))).toBe(true);
     expect(offlineCanWrite(accessSnapshot({ canWrite: false }), new Date())).toBe(false);
     expect(offlineCanWrite(undefined)).toBe(false);
   });

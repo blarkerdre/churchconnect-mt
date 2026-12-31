@@ -1,3 +1,10 @@
+# My Sermon Notes installable + offline access
+- [x] Dedicated My Sermon Notes name, home-screen icon, notes opening page and install instructions.
+- [x] Device copies, offline reading/writing/moving, waiting status, automatic sync and both-version conflict handling.
+- [x] Preserve plan checks and password-confirmed deletes; remove device copies on sign-out and warn about waiting changes.
+- [x] 270 tests passed; browser checked writing offline and reconnecting with a mocked save, full offline reload in a production-style build, and 384px phone layout. No real notes were written or deleted.
+- [x] Generated worker verified. Published-app installation on physical Android/iPhone was not tested; publishing remains the owner's action.
+
 # Broadcast On-Screen Alert management
 - [x] Protect Personal Sermon Notes accounts, subscriptions and overrides from daily orphan cleanup, including expired plans; 16 tests passed and the job was deployed. Both current accounts qualify; no live cleanup/deletion was run.
 - [x] Add draft and saved previews, edit, activate/deactivate and password-confirmed delete.

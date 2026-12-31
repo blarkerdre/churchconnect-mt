@@ -74,7 +74,7 @@ export function accessSnapshot({ canWrite, church, superAdmin, status }) {
     const planActive = status?.plan_active ?? !!status?.active;
     if (planActive) {
       const cardlessTrial = sub?.status === "trialing" && !sub?.has_stripe_subscription;
-      if (cardlessTrial || sub?.cancel_at_period_end) validUntil = sub?.current_period_end || null;
+      if (cardlessTrial || sub?.has_stripe_subscription || sub?.cancel_at_period_end) validUntil = sub?.current_period_end || null;
     } else if (status?.override?.mode === "grant") {
       validUntil = status.override.expires_at || null;
     }
@@ -164,8 +164,15 @@ async function pushChange(userId, change, client) {
   }
 
   const { data, error } = await withFolderFallback(change.fields, (f) =>
-    table().update(f).eq("id", change.id).eq("user_id", userId).select("updated_at").maybeSingle());
+    table().update(f).eq("id", change.id).eq("user_id", userId).eq("updated_at", row.updated_at).select("updated_at").maybeSingle());
   if (error) return { outcome: problem(error) };
+  if (!data) {
+    // The note changed between the read and write. Keep both versions here too.
+    const fields = { ...change.fields, title: `${change.fields.title || "Untitled"}${OFFLINE_COPY_SUFFIX}` };
+    const copied = await insert(change.copy_id, fields);
+    if (copied.error && copied.error.code !== "23505") return { outcome: problem(copied.error) };
+    return { outcome: "copied" };
+  }
   return { outcome: "saved", updatedAt: data?.updated_at };
 }
 
