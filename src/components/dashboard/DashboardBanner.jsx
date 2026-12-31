@@ -58,9 +58,9 @@ export default function DashboardBanner() {
   return (
     <div className="relative w-full">
       <div ref={emblaRef} className="overflow-hidden rounded-xl">
-        <div className="flex">
+        <div className="flex items-stretch">
           {activeBanners.map((slide, i) => (
-            <div key={i} className="min-w-0 shrink-0 grow-0 basis-full">
+            <div key={i} className="min-w-0 shrink-0 grow-0 basis-full flex flex-col">
               {slide.type === "book" ? (
                 <BookSlide slide={slide} />
               ) : (
@@ -77,6 +77,7 @@ export default function DashboardBanner() {
           {activeBanners.map((_, i) => (
             <button
               key={i}
+              aria-label={`Show slide ${i + 1}`}
               onClick={() => emblaApi?.scrollTo(i)}
               className={cn(
                 "h-1.5 rounded-full transition-all",
@@ -101,7 +102,7 @@ function BannerSlide({ slide, index }) {
         src={slide.image_url}
         alt={slide.alt_text || `Banner ${index + 1}`}
         className="w-full h-full object-cover"
-        loading="lazy"
+        loading={index === 0 ? "eager" : "lazy"}
       />
     </div>
   );
@@ -117,7 +118,9 @@ function BookSlide({ slide }) {
         <img
           src={slide.image_url}
           alt={slide.title || "Book cover"}
-          className="h-32 sm:h-40 w-auto rounded-lg object-cover shadow-md shrink-0"
+          width={120}
+          height={160}
+          className="h-32 w-24 sm:h-40 sm:w-28 rounded-lg object-contain shadow-md shrink-0"
           loading="lazy"
         />
       )}

@@ -1,8 +1,8 @@
 import { isTenantFeatureEnabled } from "@/hooks/useSubFeature";
-import React from "react";
-import { Users, CalendarDays, HeartHandshake, Heart, TrendingUp, UserPlus, Loader2, Cake } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Users, CalendarDays, Heart, TrendingUp, UserPlus, Cake } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import SelfCheckInWidget from "@/components/attendance/SelfCheckInWidget";
@@ -19,7 +19,58 @@ import { Badge } from "@/components/ui/badge";
 import PendingJoinRequests from "@/components/dashboard/PendingJoinRequests";
 import ModuleTour from "@/components/tour/ModuleTour";
 
+// Only the initial dashboard requests hold the first reveal. Background refreshes
+// must never hide a dashboard the person is already using.
+const DASHBOARD_QUERIES = new Set([
+  "dashboard-stats", "dashboard-events", "dashboard-pastoral", "dashboard-recent-members",
+  "dashboard-recent-followups", "dashboard-active-count", "dashboard-followup-counts",
+  "dashboard-upcoming-birthdays", "profile-completion", "pending-join-requests",
+  "my-member", "my-centre", "today-sessions", "my-checkins", "today-birthdays",
+  "unit-leader-birthdays", "trivia-widget", "my-signposts", "member-feed-announcements",
+  "member-feed-events", "wsf-led-centres", "wsf-leader-members", "wsf-leader-reports",
+]);
+
 export default function Dashboard() {
+  const { tenantId, loading: tenantLoading } = useTenant();
+  const { loading: authLoading, dataLoaded } = useAuth();
+  return (
+    <DashboardFirstLoad key={tenantId || "resolving"} ready={!tenantLoading && !authLoading && dataLoaded}>
+      <DashboardContent />
+    </DashboardFirstLoad>
+  );
+}
+
+function DashboardFirstLoad({ ready, children }) {
+  const fetching = useIsFetching({ predicate: (query) =>
+    DASHBOARD_QUERIES.has(query.queryKey[0]) ||
+    (query.queryKey[0] === "app-settings" && query.queryKey[1] === "dashboard_banners")
+  });
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (ready && fetching === 0) setRevealed(true);
+  }, [ready, fetching]);
+  return (
+    <div className="relative" style={!revealed ? { minHeight: "calc(100vh - 140px)" } : undefined} aria-busy={!revealed}>
+      {!revealed && (
+        <div role="status" aria-label="Loading dashboard" className="absolute inset-x-0 top-0 space-y-6">
+          <span className="sr-only">Loading dashboard</span>
+          <div className="h-7 w-64 max-w-full rounded bg-muted" />
+          <div className="h-60 rounded-xl bg-muted/60" />
+          <div className="h-32 rounded-xl bg-muted/60" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map(i => <div key={i} className="h-32 rounded-xl bg-muted/60" />)}
+          </div>
+          <div className="h-80 rounded-xl bg-muted/60" />
+        </div>
+      )}
+      <div style={!revealed ? { visibility: "hidden" } : undefined} inert={!revealed ? "" : undefined}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function DashboardContent() {
   const { isAdmin, isUnitLeader, isWSFLeader, profile, myMember, loading: authLoading } = useAuth();
   const { enabled: selfCheckinEnabled } = useSubFeature("dashboard.self_checkin");
   const { tenantId, scopeQuery } = useTenantQuery();
@@ -27,7 +78,7 @@ export default function Dashboard() {
   const roleLabel = tenantRole ? tenantRole.charAt(0).toUpperCase() + tenantRole.slice(1) : "";
 
   const isLeaderOrAdmin = isAdmin;
-  const { data: dashStats, isLoading: membersLoading } = useQuery({
+  const { data: dashStats } = useQuery({
     queryKey: ["dashboard-stats", tenantId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_dashboard_stats", { _tenant_id: tenantId });
@@ -184,13 +235,6 @@ export default function Dashboard() {
     })),
   ].sort((a, b) => b._ts - a._ts).slice(0, 6);
 
-  if (membersLoading) {
-    return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

@@ -42,7 +42,7 @@ export default function ProfileCompletionBanner() {
     return () => clearTimeout(timer);
   }, [member]);
 
-  if (!member || dismissed) return null;
+  if (!member) return null;
 
   const filled = PROFILE_FIELDS.filter((f) => member[f] && String(member[f]).trim() !== "").length;
   const pct = Math.round((filled / PROFILE_FIELDS.length) * 100);
@@ -50,7 +50,12 @@ export default function ProfileCompletionBanner() {
   if (pct >= 100) return null;
 
   return (
-    <Card className="border-0 shadow-sm bg-gradient-to-r from-primary/5 to-accent/5">
+    <Card
+      className="border-0 shadow-sm bg-gradient-to-r from-primary/5 to-accent/5"
+      style={dismissed ? { visibility: "hidden" } : undefined}
+      aria-hidden={dismissed || undefined}
+      inert={dismissed ? "" : undefined}
+    >
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-center gap-4">
           <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">

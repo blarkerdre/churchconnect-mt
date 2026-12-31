@@ -1,3 +1,11 @@
+# Dashboard layout stability (CLS)
+- [x] Confirm worst page `/t/wci-cardiff`: real-visitor CLS p75 0.3251 from 53 readings.
+- [x] Keep the initial dashboard layout hidden behind a stable loading display until church identity and its initial dashboard requests settle; retain content during later refreshes.
+- [x] Reserve branding/book-cover space and preserve the profile prompt's space after automatic dismissal.
+- [x] Browser: delayed banner request, desktop and mobile display, no overflow or runtime errors; measured load CLS upper bounds 0.0174 desktop and 0.0043 mobile. All 275 regression tests passed; build OK.
+
+Real-visitor improvements require publishing and new traffic. Ordinary-member and Home Cell leader views were not separately browser-tested.
+
 # My Sermon Notes installable + offline access
 - [x] Dedicated My Sermon Notes name, home-screen icon, notes opening page and install instructions.
 - [x] Device copies, offline reading/writing/moving, waiting status, automatic sync and both-version conflict handling.

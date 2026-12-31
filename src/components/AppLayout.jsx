@@ -93,8 +93,8 @@ export default function Layout({ children }) {
   const { isAvailable: installAvailable, isInstalled, canPrompt, isIOSSafari } = useInstallPrompt();
   const location = useLocation();
   const navigate = useNavigate();
-  const { signOut, user, profile, isAdmin, isUnitLeader, isWSFLeader, isReportsOfficer, roles, leaderUnits, isTenantOwner, isTenantAdmin, myMember } = useAuth();
-  const { currentTenant, tenantId, tenantSlug, tenantMemberships, switchTenant } = useTenant();
+  const { signOut, user, profile, isAdmin, isUnitLeader, isWSFLeader, isReportsOfficer, roles, leaderUnits, isTenantOwner, isTenantAdmin, myMember, dataLoaded } = useAuth();
+  const { currentTenant, tenantId, tenantSlug, tenantMemberships, switchTenant, loading: tenantLoading } = useTenant();
 
   // Home Cell house-provider check - hosts get the same Home Cell menu access as leaders
   const { data: hostedCentresCount = 0 } = useQuery({
@@ -290,14 +290,14 @@ export default function Layout({ children }) {
           <div className="flex items-center gap-3">
             <img src={tenantLogoUrl || winnersLogo} alt={`${tenantName} Logo`} className="h-10 w-10 object-contain shrink-0" />
             {!collapsed && (
-              <div className="min-w-0">
+              <div className="min-w-0 min-h-10 flex flex-col justify-center">
                 <h1 className="font-display font-bold text-sm leading-tight text-sidebar-foreground">{tenantLine1}</h1>
                 {tenantLine2 && <p className="text-[11px] text-sidebar-foreground/50 leading-tight">{tenantLine2}</p>}
               </div>
             )}
           </div>
           {/* Church switcher - shown whenever the user belongs to more than one */}
-          <div className="mt-3">
+          <div className="mt-3 min-h-[41px]">
             <TenantSwitcherMenu
               memberships={tenantMemberships}
               tenantId={tenantId}
@@ -310,7 +310,7 @@ export default function Layout({ children }) {
 
 
         {/* Nav */}
-        <nav data-tour="sidebar-nav" className="flex-1 p-3 space-y-1 overflow-y-auto pb-20 lg:pb-3">
+        <nav data-tour="sidebar-nav" style={(tenantLoading || !currentTenant || !dataLoaded) && barePath === "/" ? { visibility: "hidden" } : undefined} className="flex-1 p-3 space-y-1 overflow-y-auto pb-20 lg:pb-3">
           {navItems.map((item) => {
             const isActive = barePath === item.path;
             return (
@@ -380,7 +380,7 @@ export default function Layout({ children }) {
         </nav>
 
         {/* User + Sign Out */}
-        <div className="flex flex-col p-3 border-t border-sidebar-border gap-2">
+        <div className={`flex flex-col p-3 border-t border-sidebar-border gap-2 ${!collapsed && barePath === "/" ? "min-h-[195px]" : ""}`}>
           {!collapsed && profile && (
             <div className="px-1">
               <p className="text-xs text-sidebar-foreground/60 truncate">{profile.full_name || profile.email}</p>
@@ -492,7 +492,7 @@ export default function Layout({ children }) {
                 </h2>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end min-w-0 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end min-w-0 shrink-0 sm:w-[330px]">
               {isAdmin && (
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                   isPreviewEnvironment()
