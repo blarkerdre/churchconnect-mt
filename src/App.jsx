@@ -54,6 +54,7 @@ const Trivia = lazyRetry(() => import("@/pages/Trivia"));
 const Testimony = lazyRetry(() => import("@/pages/Testimony"));
 const Unsubscribe = lazyRetry(() => import("@/pages/Unsubscribe"));
 const Trust = lazyRetry(() => import("@/pages/Trust"));
+const SmallChurchSoftware = lazyRetry(() => import("@/pages/SmallChurchSoftware"));
 const UnitTasks = lazyRetry(() => import("@/pages/UnitTasks"));
 const Reports = lazyRetry(() => import("@/pages/Reports"));
 const SmsUsageReport = lazyRetry(() => import("@/pages/SmsUsageReport"));
@@ -329,6 +330,7 @@ function AppRoutes() {
         <Route path="/onboard" element={<Onboard />} />
         <Route path="/unsubscribe" element={<Unsubscribe />} />
         <Route path="/trust" element={<Trust />} />
+        <Route path="/church-management-software-for-small-churches" element={<SmallChurchSoftware />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/t/:tenantSlug/privacy" element={<Privacy />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />

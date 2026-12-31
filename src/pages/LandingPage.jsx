@@ -88,6 +88,7 @@ export default function LandingPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Connected tools for your community</p>
             <h2 id="features-title" className="mt-3 font-display text-3xl font-bold sm:text-4xl">One place for church life</h2>
             <p className="mt-4 leading-relaxed text-muted-foreground">From Sunday services to everyday care, keep your ministry organised. Manage multiple churches while keeping each church’s people and records separate.</p>
+            <p className="mt-3 text-sm"><Link to="/church-management-software-for-small-churches" className="font-medium text-primary underline underline-offset-4">Leading a small church? See how ChurchConnect fits</Link></p>
           </div>
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => (
@@ -149,6 +150,7 @@ export default function LandingPage() {
           <nav aria-label="Footer navigation" className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
             <a href="#features" className="inline-flex min-h-11 items-center hover:text-foreground">Features</a>
             <Link to="/notes" className="inline-flex min-h-11 items-center hover:text-foreground">Personal Sermon Notes</Link>
+            <Link to="/church-management-software-for-small-churches" className="inline-flex min-h-11 items-center hover:text-foreground">For small churches</Link>
             <Link to="/auth" className="inline-flex min-h-11 items-center hover:text-foreground">Sign In</Link>
             <Link to="/trust" className="inline-flex min-h-11 items-center hover:text-foreground">Trust & Privacy</Link>
           </nav>
