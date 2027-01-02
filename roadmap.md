@@ -1,3 +1,8 @@
+# Personal Sermon Notes full visual refresh (2 Jan)
+- [x] Warm navy-and-gold welcome, compact account details, and phone-friendly bottom navigation.
+- [x] Refresh Notes, Reading, Trivia, Badges, and passage/check dialogs without changing access or scoring rules.
+- [x] All four tabs, note-writing, passage/check dialogs, practice quiz, optional nickname form, no-church plan details, and phone bottom navigation checked with sample responses. All 310 regression tests pass; build OK. No real notes, scores, memberships, or payments changed.
+
 # Optimise and update (31 Dec)
 - [x] Speed: My Sermon Notes loads Bible Trivia, Reading Plan and Badges only when opened; small logo on sign-in, sign-up, Trust and My Sermon Notes.
 - [x] My Sermon Notes polish and phone header (title on one line, icon-only sign out on phones).

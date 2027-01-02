@@ -50,41 +50,41 @@ export default function PersonalTrivia({ readOnly = false }) {
   const activeStreak = effectiveStreak(streak, todayKey);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Bible Trivia</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="pn-tab-content space-y-6">
+      <div className="space-y-2">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-primary sm:text-3xl">Bible Trivia</h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Daily scripture quizzes from the King James Bible with personal points, streaks and practice rounds.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <Card>
-          <CardContent className="pt-4">
+      <div className="pn-stats grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Card className="pn-card">
+          <CardContent className="px-4 pb-4 pt-5 sm:px-6">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Flame className="h-3.5 w-3.5" /> Streak
             </div>
-            <p className="text-2xl font-bold">{activeStreak}</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-primary">{activeStreak}</p>
             <p className="text-xs text-muted-foreground">Best {streak?.longest_streak || 0}</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-4">
+        <Card className="pn-card">
+          <CardContent className="px-4 pb-4 pt-5 sm:px-6">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Trophy className="h-3.5 w-3.5" /> Points
             </div>
-            <p className="text-2xl font-bold">{streak?.total_points || 0}</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-primary">{streak?.total_points || 0}</p>
             <p className="text-xs text-muted-foreground">
               {streak?.quizzes_completed || 0} {streak?.quizzes_completed === 1 ? "quiz" : "quizzes"}
             </p>
           </CardContent>
         </Card>
-        <Card className="col-span-2 sm:col-span-1">
-          <CardContent className="pt-4">
+        <Card className="pn-card col-span-2 sm:col-span-1">
+          <CardContent className="px-4 pb-4 pt-5 sm:px-6">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <CheckCircle2 className="h-3.5 w-3.5" /> Today
             </div>
-            <p className="text-2xl font-bold">{todayAttempt ? `${todayAttempt.correct_count}/${todayAttempt.total_count}` : "Ready"}</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-primary">{todayAttempt ? `${todayAttempt.correct_count}/${todayAttempt.total_count}` : "Ready"}</p>
             <p className="text-xs text-muted-foreground">
               {todayAttempt ? `${todayAttempt.score} pts earned` : "5 questions waiting"}
             </p>
@@ -92,15 +92,15 @@ export default function PersonalTrivia({ readOnly = false }) {
         </Card>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Card>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="pn-card pn-feature-card">
           <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2 font-display text-xl text-primary">
               <BookOpen className="h-4 w-4 text-primary" /> Today's daily quiz
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               Five scripture questions each day. One attempt per day builds your streak and adds to your personal score.
             </p>
             {todayAttempt ? (
@@ -124,14 +124,14 @@ export default function PersonalTrivia({ readOnly = false }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="pn-card">
           <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2 font-display text-xl text-primary">
               <Sparkles className="h-4 w-4 text-primary" /> Practice mode
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               Play unlimited 5-question rounds anytime with instant verse feedback. Practice rounds do not change your streak.
             </p>
             {readOnly ? (
@@ -147,17 +147,19 @@ export default function PersonalTrivia({ readOnly = false }) {
         </Card>
       </div>
 
-      <Card>
+      <Card className="pn-card">
         <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2 font-display text-xl text-primary">
             <History className="h-4 w-4 text-primary" /> Recent daily quizzes
           </CardTitle>
         </CardHeader>
         <CardContent>
           {attempts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No completed daily quizzes yet. Finish today's quiz to start your streak.
-            </p>
+            <div className="rounded-xl bg-secondary/60 px-5 py-8 text-center">
+              <History className="mx-auto mb-3 h-7 w-7 text-primary/50" aria-hidden="true" />
+              <p className="font-display text-lg text-primary">Your story starts with one quiz</p>
+              <p className="mt-2 text-sm text-muted-foreground">Finish today's daily quiz and your results will appear here.</p>
+            </div>
           ) : (
             <div className="divide-y divide-border">
               {attempts.map((a) => (

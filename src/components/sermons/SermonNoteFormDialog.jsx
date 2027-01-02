@@ -19,7 +19,7 @@ import { isNetworkError } from "@/lib/offline-notes";
 import SermonNoteMetaFields, { NONE, NEW } from "@/components/sermons/SermonNoteMetaFields";
 
 
-export default function SermonNoteFormDialog({ open, onOpenChange, note, folders = [], folderLabels = {}, defaultFolderId = null, onSaved, offlineSave = null, offline = false }) {
+export default function SermonNoteFormDialog({ open, onOpenChange, note, folders = [], folderLabels = {}, defaultFolderId = null, onSaved, offlineSave = null, offline = false, personal = false }) {
   const { user } = useAuth();
   const { tenantId } = useTenantQuery();
   const { currentTenant } = useTenant();
@@ -272,6 +272,7 @@ export default function SermonNoteFormDialog({ open, onOpenChange, note, folders
       <DialogContent
         className={cn(
           "flex flex-col",
+          personal && !fullscreen && "pn-dialog",
           fullscreen
             ? "fixed !inset-0 !translate-x-0 !translate-y-0 !w-screen !h-screen !max-w-none !max-h-none !overflow-hidden rounded-none p-0 sm:rounded-none"
             : ["w-[calc(100vw-1rem)] p-4 sm:p-6", expanded ? "max-w-6xl h-[92vh]" : "max-w-2xl max-h-[92vh]"]

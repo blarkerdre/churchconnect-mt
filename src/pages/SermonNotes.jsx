@@ -348,7 +348,10 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
     <div className="space-y-6">
     {!personal && <ModuleTour tourId="sermon-notes-v1" />}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h1 className="text-2xl font-bold">Sermon Notes</h1>
+        <div>
+          <h1 className={cn("text-2xl font-bold", personal && "font-display font-semibold text-primary sm:text-3xl")}>Sermon Notes</h1>
+          {personal && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">A home for the words that stay with you. Capture a message and return to it anytime.</p>}
+        </div>
         <div className="flex items-center gap-2">
           {selectionMode ? (
             <Button variant="outline" size="sm" onClick={exitSelection}>
@@ -491,9 +494,11 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
                 : "We couldn't load your notes. Check your connection and try again."}</p>
             </div>
           ) : processed.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
+            <div className={cn("text-center py-12 text-muted-foreground", personal && "rounded-2xl border border-dashed border-border bg-card px-5")}>
               <FileText className="h-12 w-12 mx-auto mb-3 opacity-40" />
+              {personal && !search && categoryFilter === "all" && selectedFolder === "all" && <p className="mb-2 font-display text-xl text-primary">Make room for what inspires you</p>}
               <p>{search || categoryFilter !== "all" || selectedFolder !== "all" ? "No notes match your filters." : "No sermon notes yet. Tap 'New Note' to start."}</p>
+              {personal && !readOnly && !search && categoryFilter === "all" && selectedFolder === "all" && <Button className="mt-5" variant="outline" onClick={() => { setEditNote(null); setFormOpen(true); }}><Plus className="mr-2 h-4 w-4" /> Write your first note</Button>}
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 min-w-0">
@@ -510,6 +515,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
                     key={n.id}
                     className={cn(
                       "cursor-pointer hover:shadow-md transition-shadow min-w-0 overflow-hidden",
+                      personal && "pn-note-card",
                       isSelected && "ring-2 ring-primary"
                     )}
                     onClick={handleCardClick}
@@ -527,7 +533,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
                             />
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold truncate">{n.title || "Untitled"}</p>
+                            <p className={cn("font-semibold truncate", personal && "font-display text-lg text-primary")}>{n.title || "Untitled"}</p>
                             {n.speaker && <p className="text-sm text-muted-foreground truncate">{n.speaker}</p>}
                           </div>
                         </div>
@@ -610,6 +616,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
       </div>
 
       <SermonNoteFormDialog
+        personal={personal}
         open={formOpen}
         onOpenChange={setFormOpen}
         note={editNote}
@@ -627,6 +634,7 @@ export default function SermonNotes({ personal = false, readOnly = false }) {
 
       {viewNote && (
         <SermonNoteViewer
+          personal={personal}
           note={viewNote}
           folderName={viewNote.folder_id ? folderMap[viewNote.folder_id]?.name || "" : ""}
           churchName={currentTenant?.name}

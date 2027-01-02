@@ -24,12 +24,15 @@ function BadgeRow({ kind, title, icon: Icon, longest }) {
         {badges.map((b) => (
           <li
             key={b.days}
-            className={`flex flex-col items-center rounded-lg border p-3 text-center ${b.earned ? "border-accent bg-accent/10" : "border-border bg-muted text-muted-foreground"}`}
+            className={`flex flex-col items-center rounded-xl border px-2 py-5 text-center ${b.earned ? "border-accent/60 bg-accent/10" : "border-border/70 bg-secondary/40 text-muted-foreground"}`}
             aria-label={`${b.days}-day ${title} badge, ${b.earned ? "earned" : "not earned yet"}`}
           >
-            {b.earned ? <Award className="h-6 w-6 text-accent" aria-hidden="true" /> : <Lock className="h-6 w-6" aria-hidden="true" />}
+            <span className={`mb-3 flex h-12 w-12 items-center justify-center rounded-full ${b.earned ? "bg-accent/20 text-primary" : "bg-muted text-muted-foreground"}`}>
+              {b.earned ? <Award className="h-6 w-6" aria-hidden="true" /> : <Medal className="h-6 w-6 opacity-50" aria-hidden="true" />}
+            </span>
             <span className="mt-1 text-lg font-bold leading-none">{b.days}</span>
             <span className="text-xs">days</span>
+            <span className="mt-2 text-xs font-medium">{b.earned ? "Earned" : "Keep growing"}</span>
           </li>
         ))}
       </ul>
@@ -160,15 +163,15 @@ export default function PersonalAwards({ readOnly = false }) {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Badges & Scoreboard</h1>
-        <p className="text-sm text-muted-foreground">Badges mark your longest runs of days in a row. The scoreboard is optional and shows nicknames only.</p>
+    <div className="pn-tab-content space-y-6">
+      <div className="space-y-2">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-primary sm:text-3xl">Badges & Scoreboard</h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">Badges mark your longest runs of days in a row. The scoreboard is optional and shows nicknames only.</p>
       </div>
 
-      <Card>
+      <Card className="pn-card">
         <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base"><Medal className="h-4 w-4 text-primary" /> Streak badges</CardTitle>
+          <CardTitle className="flex items-center gap-2 font-display text-xl text-primary"><Medal className="h-4 w-4 text-primary" /> Streak badges</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-6 lg:grid-cols-2">
           <BadgeRow kind="reading" title="Bible reading" icon={BookOpen} longest={reading.data?.longest_streak || 0} />
@@ -176,16 +179,16 @@ export default function PersonalAwards({ readOnly = false }) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="pn-card pn-scoreboard">
         <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base"><Users className="h-4 w-4 text-primary" /> Scoreboard</CardTitle>
+          <CardTitle className="flex items-center gap-2 font-display text-xl text-primary"><Users className="h-4 w-4 text-primary" /> Scoreboard</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {nickname.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading the scoreboard...</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">Loading the scoreboard...</p>
           ) : nickname.isError ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">The scoreboard could not be loaded. It needs an internet connection.</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">The scoreboard could not be loaded. It needs an internet connection.</p>
               <Button size="sm" variant="outline" onClick={() => nickname.refetch()}>Try again</Button>
             </div>
           ) : !joined ? (
@@ -195,10 +198,11 @@ export default function PersonalAwards({ readOnly = false }) {
                   Your nickname <span className="font-semibold">{removed.data}</span> was removed by an administrator, so you are no longer on the scoreboard. Your streaks, badges and points are still saved. You can join again with a different nickname.
                 </p>
               )}
-              <p className="text-sm text-muted-foreground">
+              <p className="font-display text-lg text-primary">A little encouragement, together</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 You are not on the scoreboard. If you join, other people on it see only the nickname you choose and your points - never your name, email, notes or what you read. You can leave at any time.
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 Points come from your daily Bible Trivia quiz, plus {READING_POINTS_PER_DAY} for each day you tick off a reading.
               </p>
               {readOnly ? (
@@ -213,13 +217,13 @@ export default function PersonalAwards({ readOnly = false }) {
                     <Button key={value} size="sm" variant={period === value ? "default" : "ghost"} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</Button>
                   ))}
                 </div>
-                <p className="text-sm text-muted-foreground">You appear as <span className="font-semibold text-foreground">{nickname.data}</span></p>
+                <p className="text-sm leading-relaxed text-muted-foreground">You appear as <span className="font-semibold text-foreground">{nickname.data}</span></p>
               </div>
               {board.isLoading ? (
-                <p className="text-sm text-muted-foreground">Loading scores...</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">Loading scores...</p>
               ) : board.isError ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-muted-foreground">Scores could not be loaded.</p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">Scores could not be loaded.</p>
                   <Button size="sm" variant="outline" onClick={() => board.refetch()}>Try again</Button>
                 </div>
               ) : (

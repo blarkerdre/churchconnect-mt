@@ -112,41 +112,41 @@ export default function PersonalReading({ readOnly = false }) {
   const s = summary.data || {};
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Reading Plan</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="pn-tab-content space-y-6">
+      <div className="space-y-2">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-primary sm:text-3xl">Reading Plan</h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Pick a plan and read a little each day. Two quick questions about the passage tick the day off. Reading on days in a row builds your streak and earns badges.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Card>
-          <CardContent className="pt-4">
+      <div className="pn-stats grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Card className="pn-card">
+          <CardContent className="px-4 pb-4 pt-5 sm:px-6">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Flame className="h-3.5 w-3.5" /> Reading streak</div>
-            <p className="text-2xl font-bold" data-testid="reading-streak">{s.current_streak || 0}</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-primary" data-testid="reading-streak">{s.current_streak || 0}</p>
             <p className="text-xs text-muted-foreground">Best {s.longest_streak || 0}</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-4">
+        <Card className="pn-card">
+          <CardContent className="px-4 pb-4 pt-5 sm:px-6">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarCheck className="h-3.5 w-3.5" /> Days read</div>
-            <p className="text-2xl font-bold">{s.days_read || 0}</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-primary">{s.days_read || 0}</p>
             <p className="text-xs text-muted-foreground">{readToday ? "Read today" : "Not read yet today"}</p>
           </CardContent>
         </Card>
-        <Card className="col-span-2 sm:col-span-1">
-          <CardContent className="pt-4">
+        <Card className="pn-card col-span-2 sm:col-span-1">
+          <CardContent className="px-4 pb-4 pt-5 sm:px-6">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><ListChecks className="h-3.5 w-3.5" /> This plan</div>
-            <p className="text-2xl font-bold" data-testid="reading-progress">{doneCount}/{plan.days}</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-primary" data-testid="reading-progress">{doneCount}/{plan.days}</p>
             <Progress value={(doneCount / plan.days) * 100} className="mt-1.5" aria-label={`${doneCount} of ${plan.days} days read`} />
           </CardContent>
         </Card>
       </div>
 
-      <Card>
+      <Card className="pn-card">
         <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base"><BookOpen className="h-4 w-4 text-primary" /> Your plan</CardTitle>
+          <CardTitle className="flex items-center gap-2 font-display text-xl text-primary"><BookOpen className="h-4 w-4 text-primary" /> Your plan</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
@@ -157,31 +157,32 @@ export default function PersonalReading({ readOnly = false }) {
                 {READING_PLANS.map((p) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
               </SelectContent>
             </Select>
-            <p className="text-sm text-muted-foreground">{plan.description} Your ticks are kept for each plan, so you can switch and come back.</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{plan.description} Your ticks are kept for each plan, so you can switch and come back.</p>
           </div>
 
           {loadFailed ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
-              <p className="text-sm text-muted-foreground">Your reading plan could not be loaded. It needs an internet connection.</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">Your reading plan could not be loaded. It needs an internet connection.</p>
               <Button size="sm" variant="outline" onClick={() => { choice.refetch(); progress.refetch(); summary.refetch(); }}>Try again</Button>
             </div>
           ) : progress.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading your reading...</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">Loading your reading...</p>
           ) : finished ? (
             <div className="rounded-lg border border-border bg-muted p-4">
               <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="h-4 w-4 text-primary" /> Plan complete</p>
-              <p className="text-sm text-muted-foreground">You have read all {plan.days} days of this plan. Choose another plan above to keep your streak going.</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">You have read all {plan.days} days of this plan. Choose another plan above to keep your streak going.</p>
             </div>
           ) : (
-            <div className="rounded-lg border border-border bg-muted p-4" data-testid="next-reading">
+            <div className="pn-next-reading rounded-xl border border-primary/15 bg-secondary/60 p-5 sm:p-6" data-testid="next-reading">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Next reading - day {next.day} of {plan.days}</p>
-              <p className="mt-1 font-display text-xl font-bold text-primary">{next.label}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => setReading(next)}><BookOpen className="mr-1 h-4 w-4" /> Read passage</Button>
+              <p className="mt-2 font-display text-2xl font-semibold text-primary sm:text-3xl">{next.label}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Read at your own pace, then answer two quick questions to complete this day.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button className="w-full sm:w-auto" onClick={() => setReading(next)}><BookOpen className="mr-1 h-4 w-4" /> Read passage</Button>
                 {readOnly ? (
                   <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Lock className="h-4 w-4 shrink-0" /> Subscribe above to tick off readings. Your progress stays saved.</p>
                 ) : (
-                  <Button onClick={() => startCheck(next)}>
+                  <Button variant="outline" className="w-full sm:w-auto" onClick={() => startCheck(next)}>
                     <BookOpenCheck className="mr-1 h-4 w-4" /> Mark as read
                   </Button>
                 )}

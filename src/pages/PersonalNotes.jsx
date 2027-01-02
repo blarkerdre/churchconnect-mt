@@ -7,10 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useTenant } from "@/contexts/TenantContext";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Award, BookOpen, BookOpenCheck, Church, CreditCard, Download, KeyRound, Lock, LogOut, Loader2, Trophy, WifiOff } from "lucide-react";
+import { Award, BookOpen, BookOpenCheck, ChevronDown, Church, CreditCard, Download, KeyRound, Lock, LogOut, Loader2, Sparkles, Trophy, WifiOff } from "lucide-react";
 import InstallNotesDialog from "@/components/personalnotes/InstallNotesDialog";
 import { useConfirm } from "@/components/shared/ConfirmProvider";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
@@ -51,7 +50,7 @@ const TABS = [
   { value: "notes", label: "Sermon Notes", short: "Notes", icon: BookOpen },
   { value: "trivia", label: "Bible Trivia", short: "Trivia", icon: Trophy },
   { value: "reading", label: "Reading Plan", short: "Reading", icon: BookOpenCheck },
-  { value: "awards", label: "Badges & Scoreboard", short: "Awards", icon: Award },
+  { value: "awards", label: "Badges & Scoreboard", short: "Badges", icon: Award },
 ];
 
 export default function PersonalNotes() {
@@ -151,9 +150,9 @@ export default function PersonalNotes() {
 
   return (
     <TourProvider>
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+    <div className="personal-notes min-h-screen bg-background">
+      <header className="border-b border-border/70 bg-card">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <img src="/lovable-uploads/church-connect-logo-small.webp" alt="" width="32" height="32" className="h-8 w-8 shrink-0 object-contain" />
             <div className="min-w-0">
@@ -161,7 +160,7 @@ export default function PersonalNotes() {
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
             <Button data-tour="pn-password" variant="ghost" size="sm" onClick={() => setPasswordOpen(true)} aria-label="Change password">
               <KeyRound className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Change password</span>
             </Button>
@@ -179,13 +178,23 @@ export default function PersonalNotes() {
       <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
       <InstallNotesDialog open={installOpen} onOpenChange={setInstallOpen} install={install} />
 
-      <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-28 pt-6 sm:space-y-6 sm:px-6 sm:pb-10 sm:pt-8">
+        <section className="pn-welcome relative overflow-hidden rounded-2xl border border-primary/10 bg-secondary/60 px-5 py-5 sm:px-8 sm:py-8" aria-label="Welcome to your personal space">
+          <div className="relative z-10 max-w-xl">
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary"><Sparkles className="h-3.5 w-3.5" /> Your daily moment</p>
+            <h1 className="font-display text-2xl leading-tight text-primary sm:text-4xl">A little time. A deeper connection.</h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">Keep what inspires you, spend time in Scripture, and grow one day at a time.</p>
+          </div>
+          <BookOpen className="pointer-events-none absolute -right-6 bottom-0 h-36 w-36 -rotate-12 text-primary/[0.06] sm:right-8 sm:h-44 sm:w-44" strokeWidth={1} aria-hidden="true" />
+        </section>
         <ModuleTour tourId="personal-notes-v1" extraCtx={{ canWrite }} />
+        <div className={`grid items-start gap-3 ${church ? "sm:grid-cols-2" : ""}`}>
         {church && (
-          <Alert>
-            <Church className="h-4 w-4" />
-            <AlertTitle>You're now part of {church.name}</AlertTitle>
-            <AlertDescription className="space-y-2">
+          <details className="pn-account rounded-xl border border-border bg-card">
+            <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-medium text-primary">
+              <Church className="h-4 w-4 shrink-0" /> <span className="min-w-0 flex-1">Included with {church.name}</span><ChevronDown className="pn-chevron h-4 w-4 shrink-0" />
+            </summary>
+            <div className="space-y-3 border-t border-border px-4 pb-4 pt-3 text-sm leading-relaxed text-muted-foreground">
               <p>
                 Your notes and folders have come with you, and Sermon Notes is included with your church.
                 {" "}Your Bible Trivia scores, reading progress and badges stay here on this page, free to use, and are kept
@@ -202,11 +211,17 @@ export default function PersonalNotes() {
                   </Button>
                 )}
               </div>
-            </AlertDescription>
-          </Alert>
+            </div>
+          </details>
         )}
 
-        <section data-tour="pn-plan" className="rounded-lg border border-border bg-card p-4" aria-label="Your plan">
+        <details data-tour="pn-plan" className="pn-account rounded-xl border border-border bg-card" open={offlineMode || isLoading || churchLoading || isError || !canWrite || !!payment || isCardlessTrial || undefined}>
+          <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-medium text-primary">
+            <CreditCard className="h-4 w-4 shrink-0" /><span className="flex-1">Your plan & access</span>
+            {!isLoading && !churchLoading && !isError && !offlineMode && <Badge variant="secondary">{church ? "Included" : isCardlessTrial ? "Free trial" : canWrite ? "Active" : "Read only"}</Badge>}
+            <ChevronDown className="pn-chevron h-4 w-4 shrink-0" />
+          </summary>
+          <section className="border-t border-border p-4" aria-label="Your plan">
           {offlineMode ? (
             <div>
               <p className="flex items-center gap-2 font-semibold"><WifiOff className="h-4 w-4" /> You're offline</p>
@@ -318,12 +333,18 @@ export default function PersonalNotes() {
               )}
             </div>
           )}
-        </section>
+          </section>
+        </details>
+        </div>
+        {church && hasPaidSubscription && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent/5 px-4 py-3 text-sm">
+          <p className="text-muted-foreground">Your church includes access. Your personal plan still runs until you cancel it.</p>
+          <Button size="sm" variant="outline" onClick={() => go("portal")} disabled={!!busy}>Cancel personal plan</Button>
+        </div>}
 
-        <Tabs value={tab} onValueChange={changeTab} className="space-y-4">
-          <TabsList className="grid h-auto w-full grid-cols-4 sm:inline-grid sm:w-auto">
+        <Tabs value={tab} onValueChange={changeTab} className="space-y-6">
+          <TabsList aria-label="Your personal space" className="pn-navigation fixed inset-x-0 bottom-0 z-40 grid h-auto w-full grid-cols-4 rounded-none border-t border-border bg-card/95 p-2 shadow-lg backdrop-blur sm:static sm:w-full sm:rounded-2xl sm:border sm:p-1.5 sm:shadow-none">
             {TABS.map(({ value, label, short, icon: Icon }) => (
-              <TabsTrigger key={value} data-tour={`pn-tab-${value}`} value={value} aria-label={label} className="flex flex-col items-center gap-0.5 px-1 py-1.5 text-xs sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm">
+              <TabsTrigger key={value} data-tour={`pn-tab-${value}`} value={value} aria-label={label} className="flex min-h-12 flex-col items-center gap-1 rounded-xl px-1 py-2 text-xs transition-colors data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-sm">
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 <span className="sm:hidden">{short}</span>
                 <span className="hidden sm:inline">{label}</span>
@@ -343,6 +364,7 @@ export default function PersonalNotes() {
             <Suspense fallback={<TabFallback />}><PersonalAwards readOnly={!canWrite} /></Suspense>
           </TabsContent>
         </Tabs>
+        <p className="pt-2 text-center text-xs text-muted-foreground">Your space to reflect, learn, and keep growing.</p>
       </main>
     </div>
     </TourProvider>

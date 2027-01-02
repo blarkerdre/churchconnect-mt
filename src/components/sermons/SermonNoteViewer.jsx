@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { X, Printer } from "lucide-react";
 import { printSermonNote } from "@/lib/sermon-note-print";
 
-export default function SermonNoteViewer({ note, folderName, churchName, logoUrl, onClose }) {
+export default function SermonNoteViewer({ note, folderName, churchName, logoUrl, onClose, personal = false }) {
   const handlePrint = () => {
     printSermonNote(
       {
@@ -50,7 +50,7 @@ export default function SermonNoteViewer({ note, folderName, churchName, logoUrl
       </div>
       <div className="flex-1 overflow-y-auto p-4 sm:p-8">
         <article
-          className="prose dark:prose-invert max-w-none mx-auto sm:prose-lg"
+          className={cn("prose dark:prose-invert max-w-none mx-auto sm:prose-lg", personal && "!max-w-3xl rounded-2xl border border-border/70 bg-card p-5 leading-relaxed sm:p-10")}
           dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(note.content || "") }}
         />
       </div>

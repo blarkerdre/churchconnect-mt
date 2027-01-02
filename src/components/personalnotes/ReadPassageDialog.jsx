@@ -20,7 +20,7 @@ export default function ReadPassageDialog({ day, open, onOpenChange, footer }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col">
+      <DialogContent className="pn-dialog flex max-h-[90vh] max-w-2xl flex-col">
         <DialogHeader>
           <DialogTitle>{day ? `Day ${day.day}: ${day.label}` : "Reading"}</DialogTitle>
           <DialogDescription>King James Version</DialogDescription>
@@ -35,7 +35,7 @@ export default function ReadPassageDialog({ day, open, onOpenChange, footer }) {
               <section key={`${c.book}-${c.chapter}`} className="space-y-2">
                 <h3 className="font-display text-lg font-bold text-primary">{c.book} {c.chapter}</h3>
                 {c.verses.map((text, i) => (
-                  <p key={i} className="text-sm leading-relaxed">
+                  <p key={i} className="text-base leading-8">
                     <sup className="mr-1 font-semibold text-muted-foreground">{i + 1}</sup>{text}
                   </p>
                 ))}

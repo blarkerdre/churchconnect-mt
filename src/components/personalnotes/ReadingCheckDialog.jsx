@@ -55,7 +55,7 @@ export default function ReadingCheckDialog({ planId, day, open, onOpenChange, on
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] w-[calc(100vw-1.5rem)] flex-col sm:w-full sm:max-w-xl">
+      <DialogContent className="pn-dialog flex max-h-[90vh] w-[calc(100vw-1.5rem)] flex-col sm:w-full sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{day ? `Quick check: day ${day.day}` : "Quick check"}</DialogTitle>
           <DialogDescription>
@@ -81,7 +81,7 @@ export default function ReadingCheckDialog({ planId, day, open, onOpenChange, on
                 </div>
               )}
               {questions.map((q, qIdx) => (
-                <fieldset key={qIdx} className="space-y-2" disabled={!!outcome || submitting}>
+                <fieldset key={qIdx} className="space-y-3 rounded-xl border border-border bg-card p-4" disabled={!!outcome || submitting}>
                   <legend className="flex items-start gap-2 whitespace-pre-line text-sm font-medium">
                     {outcome && (outcome.marks[qIdx]
                       ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-label="Right" />
