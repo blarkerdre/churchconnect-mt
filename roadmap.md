@@ -1,3 +1,7 @@
+# Whole-Bible tour and homepage update
+- [x] Include the 365-day, 66-book plan in the personal tour, homepage example and reading-plan FAQ.
+- [x] Expanded homepage FAQ checked at 1280px and 384px; all nine existing tour tests pass; build OK.
+
 # Whole-Bible reading plan
 - [x] Add all 66 books in a 365-day plan while preserving shorter plans and existing progress.
 - [x] Loaded 2,920 private questions: eight for each of the 365 days; existing questions unchanged.
