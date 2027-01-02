@@ -312,7 +312,7 @@ export default function Layout({ children }) {
 
 
         {/* Nav */}
-        <nav data-tour="sidebar-nav" style={(tenantLoading || !currentTenant || !dataLoaded) && barePath === "/" ? { visibility: "hidden" } : undefined} className="flex-1 p-3 space-y-1 overflow-y-auto pb-20 lg:pb-3">
+        <nav data-tour="sidebar-nav" style={(tenantLoading || !dataLoaded) && barePath === "/" ? { visibility: "hidden" } : undefined} className="flex-1 p-3 space-y-1 overflow-y-auto pb-20 lg:pb-3">
           {navItems.map((item) => {
             const isActive = barePath === item.path;
             return (
