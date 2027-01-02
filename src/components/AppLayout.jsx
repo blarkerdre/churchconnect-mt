@@ -567,7 +567,7 @@ export default function Layout({ children }) {
           {children}
         </main>
         <footer className="flex min-h-16 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-border px-3 py-3 pb-24 text-xs text-muted-foreground lg:pb-3">
-          <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-4">Powered by ChurchConnect</Link>
+          <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-4">Powered by DomiFort Solutions</Link>
           {(isTenantAdmin || isTenantOwner || isSuperAdmin) && <ShareLinkDialog label="Recommend to another church" payload={churchRecommendation()} size="sm" variant="ghost" />}
         </footer>
         {!sidebarOpen && <MobileBottomNav />}
