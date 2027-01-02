@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BookOpen, BookOpenCheck, CalendarCheck, CheckCircle2, Circle, Flame, ListChecks, Lock, Undo2 } from "lucide-react";
 import ReadPassageDialog from "./ReadPassageDialog";
+import ReadingCheckDialog from "./ReadingCheckDialog";
 import { utcDateKey } from "@/lib/personal-trivia";
 import { DEFAULT_PLAN_ID, READING_PLANS, getPlan, nextUnreadDay, planDays, readingError } from "@/lib/reading-plans";
 
@@ -21,6 +22,7 @@ export default function PersonalReading({ readOnly = false }) {
   const [picked, setPicked] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [reading, setReading] = useState(null);
+  const [checking, setChecking] = useState(null);
   const todayKey = utcDateKey();
 
   const choice = useQuery({
@@ -73,14 +75,13 @@ export default function PersonalReading({ readOnly = false }) {
     queryClient.invalidateQueries({ queryKey: ["personal-scoreboard"] });
   };
   const tick = useMutation({
-    mutationFn: async ({ day, undo }) => {
-      const { error } = await supabase.rpc(undo ? "unmark_personal_reading_day" : "mark_personal_reading_day", { _plan: planId, _day: day });
+    mutationFn: async ({ day }) => {
+      const { error } = await supabase.rpc("unmark_personal_reading_day", { _plan: planId, _day: day });
       if (error) throw error;
-      return { day, undo };
+      return { day };
     },
-    onSuccess: ({ day, undo }) => {
-      toast.success(undo ? `Day ${day} unticked.` : `Day ${day} marked as read.`);
-      setReading(null);
+    onSuccess: ({ day }) => {
+      toast.success(`Day ${day} unticked.`);
       refresh();
     },
     onError: (error) => toast.error(readingError(error)),
@@ -93,6 +94,13 @@ export default function PersonalReading({ readOnly = false }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["personal-reading-choice"] }),
     onError: (error) => toast.error(readingError(error)),
   });
+  // A day is ticked only by passing the quick check, which the server marks.
+  const startCheck = (day) => { setReading(null); setChecking(day); };
+  const passed = (day) => {
+    toast.success(`Day ${day.day} marked as read.`);
+    setChecking(null);
+    refresh();
+  };
   const pickPlan = (id) => {
     setPicked(id);
     setShowAll(false);
@@ -108,7 +116,7 @@ export default function PersonalReading({ readOnly = false }) {
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Reading Plan</h1>
         <p className="text-sm text-muted-foreground">
-          Pick a plan, read a little each day and tick it off. Reading on days in a row builds your streak and earns badges.
+          Pick a plan and read a little each day. Two quick questions about the passage tick the day off. Reading on days in a row builds your streak and earns badges.
         </p>
       </div>
 
@@ -173,7 +181,7 @@ export default function PersonalReading({ readOnly = false }) {
                 {readOnly ? (
                   <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Lock className="h-4 w-4 shrink-0" /> Subscribe above to tick off readings. Your progress stays saved.</p>
                 ) : (
-                  <Button onClick={() => tick.mutate({ day: next.day })} disabled={tick.isPending}>
+                  <Button onClick={() => startCheck(next)}>
                     <BookOpenCheck className="mr-1 h-4 w-4" /> Mark as read
                   </Button>
                 )}
@@ -206,7 +214,7 @@ export default function PersonalReading({ readOnly = false }) {
                             )}
                           </span>
                         ) : !readOnly ? (
-                          <Button size="sm" variant="outline" onClick={() => tick.mutate({ day: d.day })} disabled={tick.isPending} aria-label={`Mark day ${d.day} as read`}>
+                          <Button size="sm" variant="outline" onClick={() => startCheck(d)} aria-label={`Mark day ${d.day} as read`}>
                             Mark as read
                           </Button>
                         ) : null}
@@ -225,10 +233,18 @@ export default function PersonalReading({ readOnly = false }) {
         open={!!reading}
         onOpenChange={(open) => !open && setReading(null)}
         footer={reading && !readOnly && !doneOn.has(reading.day) ? (
-          <Button onClick={() => tick.mutate({ day: reading.day })} disabled={tick.isPending}>
+          <Button onClick={() => startCheck(reading)}>
             <BookOpenCheck className="mr-1 h-4 w-4" /> Mark as read
           </Button>
         ) : null}
+      />
+      <ReadingCheckDialog
+        planId={planId}
+        day={checking}
+        open={!!checking}
+        onOpenChange={(open) => !open && setChecking(null)}
+        onPassed={passed}
+        onReadPassage={(day) => { setChecking(null); setReading(day); }}
       />
     </div>
   );

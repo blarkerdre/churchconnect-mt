@@ -84,6 +84,9 @@ export function readingError(error) {
   const msg = String(error?.message || "");
   if (msg.includes("PLAN_REQUIRED")) return "An active personal plan or free trial is needed for this.";
   if (msg.includes("DAILY_LIMIT")) return `You can tick up to ${DAILY_TICK_LIMIT} readings a day. Carry on tomorrow.`;
+  if (msg.includes("CHECK_TRIES_USED")) return "You have used today's 3 tries for this reading. Read it again and come back tomorrow.";
+  if (msg.includes("CHECK_EXPIRED")) return "Those questions are no longer open. Please start the quick check again.";
+  if (msg.includes("CHECK_UNAVAILABLE")) return "The questions for this reading are not available just now. Please try again later.";
   if (msg.includes("UNDO_TODAY_ONLY")) return "A reading can only be unticked on the day it was ticked.";
   if (msg.includes("NICKNAME_TAKEN")) return "That nickname is already taken. Please choose another.";
   if (msg.includes("NICKNAME_NOT_ALLOWED")) return "That nickname is not allowed. Please choose another.";

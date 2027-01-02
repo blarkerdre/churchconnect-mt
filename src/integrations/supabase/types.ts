@@ -4791,6 +4791,79 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_reading_check_bank: {
+        Row: {
+          correct_index: number
+          day_number: number
+          id: number
+          options: NonNullable<Json>
+          plan_id: string
+          prompt: string
+          reference: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          correct_index: number
+          day_number: number
+          id: number
+          options: NonNullable<Json>
+          plan_id: string
+          prompt: string
+          reference?: string | null
+        }
+        Update: {
+          correct_index?: number
+          day_number?: number
+          id?: number
+          options?: NonNullable<Json>
+          plan_id?: string
+          prompt?: string
+          reference?: string | null
+        }
+        Relationships: []
+      }
+      personal_reading_checks: {
+        Row: {
+          day_number: number
+          is_open: boolean
+          issued_on: string
+          plan_id: string
+          question_ids: number[]
+          tries: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day_number: number
+          is_open?: boolean
+          issued_on: string
+          plan_id: string
+          question_ids: number[]
+          tries?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          day_number?: number
+          is_open?: boolean
+          issued_on?: string
+          plan_id?: string
+          question_ids?: number[]
+          tries?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_reading_checks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       personal_reading_choices: {
         Row: {
           chosen_at: string
@@ -10285,6 +10358,10 @@ export type Database = {
         Args: { _channel: string; _since: string; _tenant_id: string }
         Returns: number
       }
+      start_personal_reading_check: {
+        Args: { _day: number; _plan: string }
+        Returns: Json
+      }
       start_personal_trivia: { Args: Record<PropertyKey, never>; Returns: Json }
       start_trivia_attempt: {
         Args: {
@@ -10307,6 +10384,10 @@ export type Database = {
           _tenant_id: string
         }
         Returns: string
+      }
+      submit_personal_reading_check: {
+        Args: { _answers: Json; _day: number; _plan: string }
+        Returns: Json
       }
       submit_personal_trivia: {
         Args: { _answers: Json; _duration_seconds?: number; _quiz_date: string }

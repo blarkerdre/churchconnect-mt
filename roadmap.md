@@ -169,3 +169,6 @@ Checked: all three new personal-tour steps spotlight visible tabs, Finish and re
 # Personal Trivia and reading after joining a church
 - [x] Church menu link "My Reading & Trivia" opens the personal Reading Plan, Bible Trivia and Badges page.
 - [x] Notice on My Sermon Notes explains that Trivia scores, reading progress and badges stay there, free, and separate from church Trivia.
+
+# Reading plan check questions (2 Jan)
+- [x] Two server-marked "complete the verse" questions before a reading day counts; 3 tries a day (owner confirmed). Rules checked with a rolled-back trial; screen checked on desktop and 384px phone with stand-in questions; 310 tests pass. Real questions not answered in the browser; live app needs publishing.

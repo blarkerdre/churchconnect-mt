@@ -29,7 +29,7 @@ export default function ReadPassageDialog({ day, open, onOpenChange, footer }) {
           {isLoading ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading the passage...</p>
           ) : isError ? (
-            <p className="text-sm text-muted-foreground">The passage could not be loaded just now. You can still read it in your own Bible and mark the day as read.</p>
+            <p className="text-sm text-muted-foreground">The passage could not be loaded just now. You can still read it in your own Bible, then answer the quick check to mark the day as read.</p>
           ) : (
             chapters.map((c) => (
               <section key={`${c.book}-${c.chapter}`} className="space-y-2">
