@@ -1,3 +1,8 @@
+# Whole-Bible reading plan
+- [x] Add all 66 books in a 365-day plan while preserving shorter plans and existing progress.
+- [x] Loaded 2,920 private questions: eight for each of the 365 days; existing questions unchanged.
+- [x] Desktop and 384px phone: selection, Genesis passage, two-question screen and all 365 days checked. Plan saves/check issuance mocked; no personal progress saved. All 315 tests pass; build OK.
+
 # Personal Sermon Notes full visual refresh (2 Jan)
 - [x] Warm navy-and-gold welcome, compact account details, and phone-friendly bottom navigation.
 - [x] Refresh Notes, Reading, Trivia, Badges, and passage/check dialogs without changing access or scoring rules.

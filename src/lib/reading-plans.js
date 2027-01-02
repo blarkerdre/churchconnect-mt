@@ -15,11 +15,23 @@ const NEW_TESTAMENT = [
   ["1 Peter", 5], ["2 Peter", 3], ["1 John", 5], ["2 John", 1], ["3 John", 1], ["Jude", 1], ["Revelation", 22],
 ];
 
+const OLD_TESTAMENT = [
+  ["Genesis", 50], ["Exodus", 40], ["Leviticus", 27], ["Numbers", 36], ["Deuteronomy", 34],
+  ["Joshua", 24], ["Judges", 21], ["Ruth", 4], ["1 Samuel", 31], ["2 Samuel", 24],
+  ["1 Kings", 22], ["2 Kings", 25], ["1 Chronicles", 29], ["2 Chronicles", 36], ["Ezra", 10],
+  ["Nehemiah", 13], ["Esther", 10], ["Job", 42], ["Psalms", 150], ["Proverbs", 31],
+  ["Ecclesiastes", 12], ["Song of Solomon", 8], ["Isaiah", 66], ["Jeremiah", 52], ["Lamentations", 5],
+  ["Ezekiel", 48], ["Daniel", 12], ["Hosea", 14], ["Joel", 3], ["Amos", 9], ["Obadiah", 1],
+  ["Jonah", 4], ["Micah", 7], ["Nahum", 3], ["Habakkuk", 3], ["Zephaniah", 3],
+  ["Haggai", 2], ["Zechariah", 14], ["Malachi", 4],
+];
+
 export const READING_PLANS = [
   { id: "proverbs-31", title: "Proverbs in a month", description: "One chapter of Proverbs a day.", days: 31, books: [["Proverbs", 31]] },
   { id: "gospels-30", title: "The Gospels in 30 days", description: "Matthew, Mark, Luke and John, about three chapters a day.", days: 30, books: GOSPELS },
   { id: "psalms-50", title: "Psalms in 50 days", description: "Three psalms a day.", days: 50, books: [["Psalms", 150]] },
   { id: "new-testament-90", title: "New Testament in 90 days", description: "Matthew to Revelation, about three chapters a day.", days: 90, books: NEW_TESTAMENT },
+  { id: "whole-bible-365", title: "The whole Bible in a year", description: "All 66 books, Genesis to Revelation, in 365 readings of three or four chapters. Start any day and read at your own pace.", days: 365, books: [...OLD_TESTAMENT, ...NEW_TESTAMENT] },
 ];
 
 export const DEFAULT_PLAN_ID = READING_PLANS[0].id;
