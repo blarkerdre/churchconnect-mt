@@ -15,7 +15,7 @@ import {
   LayoutDashboard, Users, CalendarDays, HeartHandshake,
   Heart, Megaphone, Menu, LogOut,
   ClipboardList, Car, ChevronLeft, Globe, Shield, FileText, TrendingUp, Settings, AlertTriangle,
-  BookOpen, Lock, MessageSquareHeart, Star, Package
+  BookOpen, BookOpenCheck, Lock, MessageSquareHeart, Star, Package
 } from "lucide-react";
 import AppFeedbackDialog from "@/components/feedback/AppFeedbackDialog";
 import { TourProvider } from "@/components/tour/TourProvider";
@@ -353,6 +353,18 @@ export default function Layout({ children }) {
               )}
             </button>
           )}
+
+          {/* Personal Bible Trivia, Reading Plan and Badges live on My Sermon Notes, outside any church */}
+          <Link
+            to="/my-notes?tab=reading"
+            onClick={() => setSidebarOpen(false)}
+            title={collapsed ? "My Reading & Trivia" : undefined}
+            aria-label="My Reading & Trivia"
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground ${collapsed ? "justify-center" : ""}`}
+          >
+            <BookOpenCheck className="h-4 w-4 shrink-0" />
+            {!collapsed && "My Reading & Trivia"}
+          </Link>
 
           {/* External Links */}
           {externalLinks.length > 0 && (

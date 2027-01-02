@@ -188,6 +188,8 @@ export default function PersonalNotes() {
             <AlertDescription className="space-y-2">
               <p>
                 Your notes and folders have come with you, and Sermon Notes is included with your church.
+                {" "}Your Bible Trivia scores, reading progress and badges stay here on this page, free to use, and are kept
+                separate from your church's Bible Trivia. To come back, choose My Reading & Trivia in your church menu.
                 {hasPaidSubscription && " You no longer need your personal plan, so you can cancel it whenever you like."}
               </p>
               <div className="flex flex-wrap gap-2">

@@ -165,3 +165,7 @@ Checked: what each of 219 people can see is identical before and after (compared
 - [x] Check updated personal tour and landing page on desktop and 384px phone; all 293 regression tests pass.
 
 Checked: all three new personal-tour steps spotlight visible tabs, Finish and replay work, and homepage FAQs and personal sign-up links work without sideways scrolling. Tour history writes were mocked; no real tour history was changed. The Tenant Admin tour wording was updated but not opened as a platform admin in the browser.
+
+# Personal Trivia and reading after joining a church
+- [x] Church menu link "My Reading & Trivia" opens the personal Reading Plan, Bible Trivia and Badges page.
+- [x] Notice on My Sermon Notes explains that Trivia scores, reading progress and badges stay there, free, and separate from church Trivia.
