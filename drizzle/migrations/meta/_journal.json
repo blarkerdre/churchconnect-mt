@@ -827,6 +827,13 @@
       "when": 1798892998421,
       "tag": "0117_security_batch_pickup_codes_and_pins",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1798900559418,
+      "tag": "0118_security_batch_disabled_accounts_and_invite_path",
+      "breakpoints": true
     }
   ]
 }
