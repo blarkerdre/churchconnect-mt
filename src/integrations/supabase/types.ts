@@ -940,6 +940,7 @@ export type Database = {
           dropoff_at: string
           dropoff_parent_member_id: string
           dropoff_worker_user_id: string
+          failed_release_attempts: number
           id: string
           notes: string | null
           override_reason: string | null
@@ -949,6 +950,7 @@ export type Database = {
           pickup_method: string | null
           pickup_worker_user_id: string | null
           pin_code_hash: string
+          release_locked_until: string | null
           service_date: string
           status: string
           tenant_id: string
@@ -961,6 +963,7 @@ export type Database = {
           dropoff_at?: string
           dropoff_parent_member_id: string
           dropoff_worker_user_id: string
+          failed_release_attempts?: number
           id?: string
           notes?: string | null
           override_reason?: string | null
@@ -970,6 +973,7 @@ export type Database = {
           pickup_method?: string | null
           pickup_worker_user_id?: string | null
           pin_code_hash: string
+          release_locked_until?: string | null
           service_date?: string
           status?: string
           tenant_id: string
@@ -981,6 +985,7 @@ export type Database = {
           dropoff_at?: string
           dropoff_parent_member_id?: string
           dropoff_worker_user_id?: string
+          failed_release_attempts?: number
           id?: string
           notes?: string | null
           override_reason?: string | null
@@ -990,6 +995,7 @@ export type Database = {
           pickup_method?: string | null
           pickup_worker_user_id?: string | null
           pin_code_hash?: string
+          release_locked_until?: string | null
           service_date?: string
           status?: string
           tenant_id?: string
@@ -1025,6 +1031,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      child_code_keys: {
+        Row: {
+          created_at: string
+          id: boolean
+          key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: boolean
+          key: string
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          key?: string
+        }
+        Relationships: []
       }
       child_guardians: {
         Row: {
@@ -9300,6 +9325,7 @@ export type Database = {
           dropoff_at: string
           dropoff_parent_member_id: string
           dropoff_worker_user_id: string
+          failed_release_attempts: number
           id: string
           notes: string | null
           override_reason: string | null
@@ -9309,6 +9335,7 @@ export type Database = {
           pickup_method: string | null
           pickup_worker_user_id: string | null
           pin_code_hash: string
+          release_locked_until: string | null
           service_date: string
           status: string
           tenant_id: string
@@ -9321,6 +9348,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      checkins_matching_pin: {
+        Args: { _checkin_ids: string[]; _pin: string }
+        Returns: string[]
+      }
+      child_code_seal: { Args: { _hash: string }; Returns: string }
       child_is_archived: { Args: { _child_id: string }; Returns: boolean }
       child_is_current: { Args: { _child_id: string }; Returns: boolean }
       children_church_family_search: {
@@ -10192,6 +10224,7 @@ export type Database = {
           dropoff_at: string
           dropoff_parent_member_id: string
           dropoff_worker_user_id: string
+          failed_release_attempts: number
           id: string
           notes: string | null
           override_reason: string | null
@@ -10201,6 +10234,7 @@ export type Database = {
           pickup_method: string | null
           pickup_worker_user_id: string | null
           pin_code_hash: string
+          release_locked_until: string | null
           service_date: string
           status: string
           tenant_id: string

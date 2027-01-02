@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     const since = new Date(Date.now() - PIN_WINDOW_MINUTES * 60_000).toISOString();
     const { data: recent, error: recentErr } = await admin
       .from("child_checkins")
-      .select("id, child_id, pin_code_hash, dropoff_parent_member_id")
+      .select("id, child_id, dropoff_parent_member_id")
       .eq("tenant_id", tenant_id)
       .eq("dropoff_worker_user_id", caller.id)
       .eq("status", "checked_in")
@@ -60,7 +60,17 @@ Deno.serve(async (req) => {
       .order("dropoff_at", { ascending: false })
       .limit(50);
     if (recentErr) throw recentErr;
-    const checkins = await checkinsMatchingPin(pin, recent || []);
+    const recentRows = recent || [];
+    let confirmed: unknown = [];
+    if (recentRows.length) {
+      const { data: ids, error: matchErr } = await admin.rpc("checkins_matching_pin", {
+        _checkin_ids: recentRows.map((c: { id: string }) => c.id),
+        _pin: pin,
+      });
+      if (matchErr) throw matchErr;
+      confirmed = ids;
+    }
+    const checkins = checkinsMatchingPin(recentRows, confirmed);
     if (checkins.length === 0) {
       return json({ error: "This code does not match a check-in you have just recorded." }, 403);
     }

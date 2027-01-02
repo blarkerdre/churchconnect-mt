@@ -83,7 +83,7 @@ export default function NotificationBell() {
   const canSeeBilling = isTenantAdmin || isTenantOwner;
   const visibleNotifications = canSeeBilling
     ? notifications
-    : notifications.filter((n) => n.type !== "billing");
+    : notifications.filter((n) => !["billing", "subscription_renewal", "sms_low"].includes(n.type));
 
 
   const [permission, setPermission] = useState(

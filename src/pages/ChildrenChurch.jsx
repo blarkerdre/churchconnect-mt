@@ -26,6 +26,7 @@ import HelpButton from "@/components/tour/HelpButton";
 import { useTour } from "@/components/tour/TourProvider";
 import { useTourCompletion } from "@/hooks/useTourCompletion";
 import { useConfirmDelete } from "@/components/shared/DeleteConfirmProvider";
+import { releaseErrorMessage } from "@/lib/child-release";
 
 const DEFAULT_AGE_GROUPS = ["2-4 years old", "5-7 years old", "8-9 years old"];
 
@@ -842,8 +843,10 @@ function PickupPanel({ tenantId, isLeader }) {
         _override_reason: method === "leader_override" ? overrideReason : null,
         _notes: method === "delegation_code" && delegationAdult ? `Delegate: ${delegationAdult}` : null,
       };
-      const { error } = await supabase.rpc("release_child", args);
-      if (error) throw error;
+      const { data: released, error } = await supabase.rpc("release_child", args);
+      if (error) throw new Error(releaseErrorMessage(error));
+      // Only a saved pickup counts; anything else means the child is still in care.
+      if (!released || released.status !== "picked_up") throw new Error(releaseErrorMessage(released || {}));
 
       // Notify the child's primary guardian + authorised adults in-app (best-effort)
       try {
