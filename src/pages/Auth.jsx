@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Mail, Lock, User, ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import { Mail, Lock, User, ArrowLeft, ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 
 
 import { useToast } from "@/components/ui/use-toast";
@@ -218,6 +218,12 @@ export default function Auth() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
+        <Button variant="ghost" size="sm" asChild className="mb-4">
+          <Link to="/">
+            <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+            Back to home
+          </Link>
+        </Button>
         <div className="flex flex-col items-center mb-8">
           {tenant?.logo_url ? (
             <img src={tenant.logo_url} alt={churchName} className="h-16 w-auto mb-3 object-contain" />
