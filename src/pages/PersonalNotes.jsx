@@ -9,7 +9,7 @@ import { useTenant } from "@/contexts/TenantContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Award, BookOpen, BookOpenCheck, ChevronDown, Church, CreditCard, Download, KeyRound, Lock, LogOut, Loader2, Sparkles, Trophy, WifiOff } from "lucide-react";
+import { ArrowLeft, Award, BookOpen, BookOpenCheck, ChevronDown, Church, CreditCard, Download, KeyRound, Lock, LogOut, Loader2, Sparkles, Trophy, WifiOff } from "lucide-react";
 import InstallNotesDialog from "@/components/personalnotes/InstallNotesDialog";
 import { useConfirm } from "@/components/shared/ConfirmProvider";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
@@ -55,7 +55,7 @@ const TABS = [
 
 export default function PersonalNotes() {
   const { user, roles, signOut } = useAuth();
-  const { tenantMemberships, loading: churchLoading } = useTenant();
+  const { currentTenant, tenantMemberships, loading: churchLoading } = useTenant();
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState("");
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -98,6 +98,7 @@ export default function PersonalNotes() {
   }, [payment, status?.active, setParams]);
 
   const church = tenantMemberships?.[0]?.tenants || null;
+  const backChurch = currentTenant || church;
   const isSuperAdmin = (roles || []).includes("super_admin");
   const active = !!status?.active;
   // A platform admin can give access without a paid plan ("grant") or pause it ("block").
@@ -152,6 +153,13 @@ export default function PersonalNotes() {
     <TourProvider>
     <div className="personal-notes min-h-screen bg-background">
       <header className="border-b border-border/70 bg-card">
+        <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
+          <Button variant="ghost" size="sm" className="-ml-3" asChild disabled={churchLoading}>
+            <Link to={backChurch?.slug ? `/t/${backChurch.slug}/` : "/"} aria-label={backChurch?.slug ? "Back to church dashboard" : "Back to home"} aria-disabled={churchLoading} onClick={(event) => { if (churchLoading) event.preventDefault(); }}>
+              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" /> Back
+            </Link>
+          </Button>
+        </div>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <img src="/lovable-uploads/church-connect-logo-small.webp" alt="" width="32" height="32" className="h-8 w-8 shrink-0 object-contain" />
