@@ -4,7 +4,7 @@ import { sendLoggedTemplateEmail } from "../_shared/managed-email.ts";
 import { assertSmsQuota, QuotaExceededError } from "../_shared/sms-quota.ts";
 import { validateOutboundUrl, validateMethod } from "../_shared/url-validator.ts";
 import { isAuthorizedScheduler } from "../_shared/scheduler-auth.ts";
-import { authorMayMessageFollowup } from "./rules.ts";
+import { authorMayMessageFollowup, followupEmailLimitProblem } from "./rules.ts";
 import { scheduledSmsContentProblem, callerMfaSatisfied, tenantSuspended, SUSPENDED_MESSAGE, authorIsChurchAdmin, followupSmsLastDay, FOLLOWUP_DAILY_SMS_LIMIT, smsSentBySenderLastDay, NON_ADMIN_DAILY_SMS_LIMIT } from "../_shared/sender-guard.ts";
 
 const corsHeaders = {
@@ -193,6 +193,26 @@ Deno.serve(async (req) => {
         } else if (msg.channel === "email") {
           const contentProblem = await scheduledSmsContentProblem(supabase, `${msg.subject || ""}\n${msg.message || ""}`, msg.created_by ?? null, msg.tenant_id, "emails");
           if (contentProblem) throw new Error(contentProblem);
+          // Same bounds as follow-up texts: per follow-up for everyone, per day for non-admins.
+          {
+            const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+            const sentEmails = () => supabase.from("followup_scheduled_messages")
+              .select("id", { count: "exact", head: true })
+              .eq("tenant_id", msg.tenant_id).eq("channel", "email").eq("status", "sent").gte("sent_at", since);
+            const [forFollowup, byAuthor, authorIsAdmin] = await Promise.all([
+              sentEmails().eq("followup_id", msg.followup_id),
+              msg.created_by ? sentEmails().eq("created_by", msg.created_by) : Promise.resolve({ count: Number.MAX_SAFE_INTEGER, error: null }),
+              authorIsChurchAdmin(supabase, msg.created_by ?? null, msg.tenant_id),
+            ]);
+            // If the counts can't be read, don't send.
+            if (forFollowup.error || byAuthor.error) throw new Error("Could not check today's follow-up email limits");
+            const limitProblem = followupEmailLimitProblem({
+              sentForFollowupLastDay: forFollowup.count ?? 0,
+              sentByAuthorLastDay: byAuthor.count ?? 0,
+              authorIsAdmin,
+            });
+            if (limitProblem) throw new Error(limitProblem);
+          }
           await sendEmail(msg, supabase, supabaseUrl);
         } else {
           throw new Error("Unknown message channel");

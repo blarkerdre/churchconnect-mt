@@ -295,7 +295,9 @@ Deno.serve(async (req) => {
 
     // Send result statement email (if enabled)
     if (sendResultEmail) {
-      await sendResultEmail_fn(adminClient, member, {
+      // Results go only to the student's own confirmed sign-in address, never
+      // to the address typed on the member record.
+      await sendResultEmail_fn(adminClient, { ...member, email: user.email_confirmed_at ? (user.email || "") : "" }, {
         subjectName: subject_id
           ? questions[0]?.subject_id ? (await adminClient.from("exam_subjects").select("name").eq("id", subject_id).single()).data?.name || training_type : training_type
           : training_type,

@@ -24,3 +24,17 @@ export function inviteLimitProblem(c: InviteCounts): string | null {
   }
   return null;
 }
+
+/**
+ * Inviting someone who already belongs may change their level only when the
+ * caller is the church owner or a platform admin, and never their own.
+ * A church admin re-inviting an owner as "member" must change nothing.
+ */
+export function mayChangeExistingLevel(o: {
+  callerIsOwner: boolean;
+  callerIsSuperAdmin: boolean;
+  targetIsCaller: boolean;
+}): boolean {
+  if (o.targetIsCaller) return false;
+  return o.callerIsOwner || o.callerIsSuperAdmin;
+}

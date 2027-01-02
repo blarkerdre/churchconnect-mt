@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendLoggedTemplateEmail } from "../_shared/managed-email.ts";
-import { inviteLimitProblem } from "./rules.ts";
+import { inviteLimitProblem, mayChangeExistingLevel } from "./rules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -167,10 +167,24 @@ Deno.serve(async (req) => {
 
       if (existingMembership) {
         // Idempotent: if already a member, update role if different and return success
+        // Only a church owner or a platform admin may change the level of
+        // someone who already belongs - an admin must never demote an owner
+        // or another admin by "inviting" them again as a member.
         if (existingMembership.role !== role) {
-          await supabase.from("tenant_memberships")
-            .update({ role })
-            .eq("id", existingMembership.id);
+          const [{ data: callerSuper }, { data: callerRow }] = await Promise.all([
+            supabase.rpc("has_role", { _user_id: caller.id, _role: "super_admin" }),
+            supabase.from("tenant_memberships").select("role")
+              .eq("tenant_id", tenant_id).eq("user_id", caller.id).maybeSingle(),
+          ]);
+          if (mayChangeExistingLevel({
+            callerIsOwner: callerRow?.role === "owner",
+            callerIsSuperAdmin: !!callerSuper,
+            targetIsCaller: existingProfile.user_id === caller.id,
+          })) {
+            await supabase.from("tenant_memberships")
+              .update({ role })
+              .eq("id", existingMembership.id);
+          }
         }
         return new Response(JSON.stringify({ success: true, already_member: true, auto_added: true }), {
           status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },

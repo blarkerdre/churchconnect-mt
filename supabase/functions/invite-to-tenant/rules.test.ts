@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inviteLimitProblem, INVITES_PER_ADDRESS_PER_DAY, INVITES_PER_ADMIN_PER_DAY } from "./rules.ts";
+import { inviteLimitProblem, INVITES_PER_ADDRESS_PER_DAY, INVITES_PER_ADMIN_PER_DAY, mayChangeExistingLevel } from "./rules.ts";
 
 describe("invitation limits", () => {
   it("allows a first invitation", () => {
@@ -15,5 +15,16 @@ describe("invitation limits", () => {
   });
   it("does not limit platform admins", () => {
     expect(inviteLimitProblem({ sentToAddress: 50, createdByCaller: 500, isSuperAdmin: true })).toBeNull();
+  });
+});
+
+describe("mayChangeExistingLevel", () => {
+  it("refuses a church admin changing the level of someone who already belongs", () => {
+    expect(mayChangeExistingLevel({ callerIsOwner: false, callerIsSuperAdmin: false, targetIsCaller: false })).toBe(false);
+  });
+  it("allows the church owner or a platform admin, but never on themselves", () => {
+    expect(mayChangeExistingLevel({ callerIsOwner: true, callerIsSuperAdmin: false, targetIsCaller: false })).toBe(true);
+    expect(mayChangeExistingLevel({ callerIsOwner: false, callerIsSuperAdmin: true, targetIsCaller: false })).toBe(true);
+    expect(mayChangeExistingLevel({ callerIsOwner: true, callerIsSuperAdmin: false, targetIsCaller: true })).toBe(false);
   });
 });
