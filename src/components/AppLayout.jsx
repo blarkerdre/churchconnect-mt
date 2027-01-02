@@ -179,9 +179,10 @@ export default function Layout({ children }) {
   });
 
   // Strip tenant prefix from pathname for matching nav items
-  const barePath = tenantSlug && location.pathname.startsWith(`/t/${tenantSlug}`)
-    ? location.pathname.replace(`/t/${tenantSlug}`, "") || "/"
-    : location.pathname;
+  // Resolve the dashboard path before membership loading supplies tenantSlug.
+  // Otherwise /t/:slug briefly looks like a non-dashboard page and bypasses
+  // the loading reservations for navigation and the sidebar footer.
+  const barePath = location.pathname.replace(/^\/t\/[^/]+(?=\/|$)/, "") || "/";
   const currentNav = navItems.find(n => n.path === barePath) || allNavItems.find(n => n.path === barePath) || navItems[0];
 
   // Determine role title
@@ -477,7 +478,7 @@ export default function Layout({ children }) {
               <span>Backend mismatch detected - connected to <code className="bg-destructive/10 px-1 rounded">{getBackendHost()}</code></span>
             </div>
           )}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 min-h-8">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <Button data-tour="mobile-navigation" aria-label="Open navigation" variant="ghost" size="icon" className="lg:hidden shrink-0" onClick={() => setSidebarOpen(true)}>
                 <Menu className="h-5 w-5" />
@@ -506,7 +507,7 @@ export default function Layout({ children }) {
                 </h2>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end min-w-0 shrink-0 sm:w-[330px]">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end min-w-0 shrink-0 w-[137px] sm:w-[330px]">
               {isAdmin && (
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                   isPreviewEnvironment()
@@ -532,7 +533,7 @@ export default function Layout({ children }) {
             </div>
           </div>
           {/* Mobile-only second row: role + tenant badges */}
-          <div className="flex sm:hidden items-center gap-1.5 mt-2 flex-wrap">
+          <div className="flex sm:hidden items-center gap-1.5 mt-2 flex-wrap min-h-[21px]">
             <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
               {getRoleTitle()}
             </span>
@@ -563,7 +564,7 @@ export default function Layout({ children }) {
         {tenantId && (isTenantAdmin || isTenantOwner) && !disabledFeatures.includes("/billing") && subscriptionStatus !== "past_due" && <RenewalBanner tenantId={tenantId} tenantSlug={tenantSlug} />}
         {tenantId && (isTenantAdmin || isTenantOwner) && !disabledFeatures.includes("/billing") && !disabledFeatures.includes("/sms") && <LowSmsBanner tenantId={tenantId} tenantSlug={tenantSlug} />}
         {tenantId && (isTenantAdmin || isTenantOwner) && !disabledFeatures.includes("/billing") && !disabledFeatures.includes("/phone-call") && <LowCallBanner tenantId={tenantId} tenantSlug={tenantSlug} />}
-        <main className="flex-1 p-3 lg:p-8 pb-20 lg:pb-8">
+        <main className="flex-1 p-3 lg:p-8 pb-20 lg:pb-8" style={barePath === "/" ? { minHeight: "calc(100vh - 64px)" } : undefined}>
           {children}
         </main>
         <footer className="flex min-h-16 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-border px-3 py-3 pb-24 text-xs text-muted-foreground lg:pb-3">

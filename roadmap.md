@@ -1,3 +1,8 @@
+# Cardiff dashboard CLS follow-up
+- [x] Confirm real-visitor CLS p75 0.3198 from 55 readings and reproduce late banners/navigation in the browser.
+- [ ] Close the first-reveal timing gap and reserve the dashboard layout before church resolution and page loading.
+- [ ] Recheck desktop and phone layout shifts, delayed requests and background refreshes.
+
 # Whole-Bible tour and homepage update
 - [x] Include the 365-day, 66-book plan in the personal tour, homepage example and reading-plan FAQ.
 - [x] Expanded homepage FAQ checked at 1280px and 384px; all nine existing tour tests pass; build OK.

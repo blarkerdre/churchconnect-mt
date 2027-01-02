@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { LayoutDashboard, CalendarDays, Heart, Car, UserCircle } from "lucide-react";
 import { useTenant } from "@/contexts/TenantContext";
+import { useAuth } from "@/hooks/useAuth";
 import { isTenantFeatureEnabled } from "@/hooks/useSubFeature";
 
 const tabs = [
@@ -13,7 +14,8 @@ const tabs = [
 
 export default function MobileBottomNav() {
   const { pathname } = useLocation();
-  const { tenantSlug, currentTenant } = useTenant();
+  const { tenantSlug, currentTenant, loading } = useTenant();
+  const { dataLoaded } = useAuth();
   const tenantPrefix = tenantSlug ? `/t/${tenantSlug}` : "";
   const barePath = tenantSlug && pathname.startsWith(`/t/${tenantSlug}`)
     ? pathname.replace(`/t/${tenantSlug}`, "") || "/"
@@ -21,7 +23,7 @@ export default function MobileBottomNav() {
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-50 bg-card border-t border-border lg:hidden pb-[env(safe-area-inset-bottom)]">
-      <div className="flex items-center justify-around h-16">
+      <div className="flex items-center justify-around h-16" style={loading || !dataLoaded ? { visibility: "hidden" } : undefined}>
         {tabs.filter((t) => isTenantFeatureEnabled(currentTenant, t.path)).map(({ name, icon: Icon, path }) => {
           const active = barePath === path;
           return (

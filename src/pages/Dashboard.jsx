@@ -2,7 +2,7 @@ import { isTenantFeatureEnabled } from "@/hooks/useSubFeature";
 import React, { useEffect, useState } from "react";
 import { Users, CalendarDays, Heart, TrendingUp, UserPlus, Cake } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useIsFetching, useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import SelfCheckInWidget from "@/components/attendance/SelfCheckInWidget";
@@ -41,14 +41,24 @@ export default function Dashboard() {
 }
 
 function DashboardFirstLoad({ ready, children }) {
-  const fetching = useIsFetching({ predicate: (query) =>
+  const queryClient = useQueryClient();
+  const predicate = (query) =>
     DASHBOARD_QUERIES.has(query.queryKey[0]) ||
-    (query.queryKey[0] === "app-settings" && query.queryKey[1] === "dashboard_banners")
-  });
+    (query.queryKey[0] === "app-settings" && ["dashboard_banners", "disabled_sub_features"].includes(query.queryKey[1]));
+  const fetching = useIsFetching({ predicate });
   const [revealed, setRevealed] = useState(false);
   useEffect(() => {
-    if (ready && fetching === 0) setRevealed(true);
-  }, [ready, fetching]);
+    if (revealed || !ready || fetching !== 0) return;
+    // Query observers start fetching after mount. The initial hook snapshot can
+    // still be zero: check the live cache after child effects and their next
+    // render, including dependent requests, instead of revealing that snapshot.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (queryClient.isFetching({ predicate }) === 0) setRevealed(true);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready, fetching, revealed, queryClient]);
   return (
     <div className="relative" style={!revealed ? { minHeight: "calc(100vh - 140px)" } : undefined} aria-busy={!revealed}>
       {!revealed && (
